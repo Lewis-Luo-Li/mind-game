@@ -52,9 +52,11 @@ fun GameBoard(
         contentAlignment = Alignment.Center,
     ) {
         // 字号随实际格宽缩放：固定字号在极小棋盘上会溢出格界、与邻格重叠。
+        // 上限按 dp 计算后除以系统字体缩放，避免大字体设置下 sp 撑破格子。
         val cellDp = maxWidth / size
-        val digitFontSize: TextUnit = minOf(mainDigitFontSize(size).value, cellDp.value * 0.6f).sp
-        val noteFontSize: TextUnit = minOf(noteFontSize(size).value, cellDp.value * 0.22f).sp
+        val fontScale = LocalDensity.current.fontScale
+        val digitFontSize: TextUnit = minOf(mainDigitFontSize(size).value, cellDp.value * 0.6f / fontScale).sp
+        val noteFontSize: TextUnit = minOf(noteFontSize(size).value, cellDp.value * 0.22f / fontScale).sp
         Column(modifier = Modifier.fillMaxSize()) {
             repeat(size) { r ->
                 Row(
