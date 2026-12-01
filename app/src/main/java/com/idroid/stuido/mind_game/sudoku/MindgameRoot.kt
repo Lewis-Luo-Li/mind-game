@@ -1,12 +1,20 @@
 package com.idroid.stuido.mind_game.sudoku
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.idroid.stuido.mind_game.core.ui.theme.AppThemeMode
 import com.idroid.stuido.mind_game.core.ui.theme.MindgameTheme
 
 /**
@@ -20,6 +28,12 @@ import com.idroid.stuido.mind_game.core.ui.theme.MindgameTheme
 fun MindgameRoot(content: @Composable (themePrefs: ThemePrefs) -> Unit) {
     val context = LocalContext.current
     val themePrefs = remember { ThemePrefs(context) }
+    val darkTheme = when (themePrefs.mode) {
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK -> true
+        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    SystemBarIconsEffect(darkTheme)
 
     MindgameTheme(
         scheme = themePrefs.scheme,
@@ -36,4 +50,32 @@ fun MindgameRoot(content: @Composable (themePrefs: ThemePrefs) -> Unit) {
             content(themePrefs)
         }
     }
+}
+
+/**
+ * 按「App 实际生效的」明暗模式设置系统栏图标颜色。
+ *
+ * `enableEdgeToEdge()` 只按系统明暗决定图标颜色；当用户在 App 内选了与系统相反的模式
+ * （如系统深色 + App 浅色）时会出现白底白图标。这里随 [darkTheme] 变化重新设置：
+ * 浅色主题用深色图标，深色主题用浅色图标。
+ */
+@Composable
+private fun SystemBarIconsEffect(darkTheme: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    DisposableEffect(view, darkTheme) {
+        view.context.findActivity()?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+        onDispose {}
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

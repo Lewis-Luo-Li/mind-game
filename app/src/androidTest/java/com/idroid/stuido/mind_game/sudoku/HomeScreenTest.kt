@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,6 +39,8 @@ class HomeScreenTest {
 
     private var dailyTaps = 0
     private var levelTaps = 0
+    private var backTaps = 0
+    private var settingsTaps = 0
 
     private fun setHome(state: HomeUiState = HomeUiState(daily, ladder)) {
         composeTestRule.setContent {
@@ -46,7 +49,8 @@ class HomeScreenTest {
                     state = state,
                     onPlayDaily = { dailyTaps++ },
                     onPlayLevel = { levelTaps++ },
-                    onOpenSettings = {},
+                    onOpenSettings = { settingsTaps++ },
+                    onBack = { backTaps++ },
                 )
             }
         }
@@ -64,6 +68,18 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("4×4").assertDoesNotExist()
         composeTestRule.onAllNodesWithText("Play")[0].assertIsDisplayed()
         composeTestRule.onAllNodesWithText("Play")[1].performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun topBarShowsSudokuTitleWithBackAndSettingsAndNoSettingsButton() {
+        setHome()
+        composeTestRule.onNodeWithText("Sudoku").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Mind Games").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Theme & Settings").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithContentDescription("Settings").assertIsDisplayed().performClick()
+        assertEquals(1, backTaps)
+        assertEquals(1, settingsTaps)
     }
 
     @Test
