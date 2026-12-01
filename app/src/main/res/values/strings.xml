@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">mind-game</string>
+    <string name="app_name">Mind Games</string>
 
     <!-- Home 主菜单 -->
-    <string name="home_title">Mind Game</string>
+    <string name="home_title">Mind Games</string>
     <string name="home_subtitle">Solve today\'s challenge or climb the ladder.</string>
     <string name="home_daily_title">Daily Challenge</string>
     <string name="home_daily_subtitle">%1$d×%1$d · %2$s · new puzzle at 5pm Sydney time</string>

@@ -1,30 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
+
+    <!-- Card Drop Shadow -->
+    <path
+        android:fillColor="#40000000"
+        android:pathData="M27,29h54a10,10 0 0,1 10,10v54a10,10 0 0,1 -10,10h-54a10,10 0 0,1 -10,-10v-54a10,10 0 0,1 10,-10z" />
+
+    <!-- Main Sudoku Board Card Container -->
+    <path android:pathData="M27,26h54a9,9 0 0,1 9,9v54a9,9 0 0,1 -9,9h-54a9,9 0 0,1 -9,-9v-54a9,9 0 0,1 9,-9z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
+                android:startX="27"
+                android:startY="26"
+                android:endX="81"
+                android:endY="98"
                 android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
+                <item android:offset="0.0" android:color="#F226183C" />
+                <item android:offset="1.0" android:color="#F2412463" />
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- Card Outer Border -->
+    <path
+        android:pathData="M27,26h54a9,9 0 0,1 9,9v54a9,9 0 0,1 -9,9h-54a9,9 0 0,1 -9,-9v-54a9,9 0 0,1 9,-9z"
+        android:strokeWidth="2"
+        android:strokeColor="#D0BCFF" />
+
+    <!-- Highlighted Active Cell 1: Top-Left (Row 1, Col 1) -->
+    <path
+        android:fillColor="#358CCDFF"
+        android:pathData="M27,26h18v18h-18z" />
+
+    <!-- Highlighted Active Cell 2: Bottom-Right (Row 3, Col 3) -->
+    <path
+        android:fillColor="#3500E5FF"
+        android:pathData="M63,62h18v18h-18z" />
+
+    <!-- 3x3 Grid Dividers -->
+    <path
+        android:pathData="M45,26L45,80 M63,26L63,80 M18,44L90,44 M18,62L90,62"
+        android:strokeWidth="1.5"
+        android:strokeColor="#4DD0BCFF" />
+
+    <path
+        android:pathData="M45,26L45,80 M63,26L63,80 M18,44L90,44 M18,62L90,62"
+        android:strokeWidth="0.8"
+        android:strokeColor="#99FFFFFF" />
+
+    <!-- Small digit "3" in top-left active cell -->
+    <path
+        android:fillColor="#D0BCFF"
+        android:pathData="M33,31h6v2h-4v2h3a2,2 0 0,1 2,2v2a2,2 0 0,1 -2,2h-5v-2h5v-2h-5z" />
+
+    <!-- Small digit "9" in bottom-right active cell -->
+    <path
+        android:fillColor="#8CCDFF"
+        android:pathData="M70,67h5v7h-2v-3h-3a2,2 0 0,1 -2,-2v-0a2,2 0 0,1 2,-2zm3,2h-3v1h3z" />
+
+    <!-- Central Brain / Mind Logic Overlay -->
+    <!-- Left Brain Hemisphere -->
+    <path
+        android:pathData="M54,34 C44,34 36,40 36,49 C36,56 42,60 46,63 C49,65 52,68 54,72"
+        android:strokeWidth="3"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="36"
+                android:startY="34"
+                android:endX="54"
+                android:endY="72"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#8CCDFF" />
+                <item android:offset="1.0" android:color="#D0BCFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Right Brain Hemisphere -->
+    <path
+        android:pathData="M54,34 C64,34 72,40 72,49 C72,56 66,60 62,63 C59,65 56,68 54,72"
+        android:strokeWidth="3"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="72"
+                android:startY="34"
+                android:endX="54"
+                android:endY="72"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#00E5FF" />
+                <item android:offset="1.0" android:color="#D0BCFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Brain Center Axis line -->
+    <path
+        android:pathData="M54,34L54,72"
+        android:strokeWidth="1.5"
+        android:strokeColor="#FFFFFF" />
+
+    <!-- Brain / Logic Circuit Nodes (glowing points) -->
     <path
         android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:pathData="M54,34m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0 M37,45m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0 M71,45m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0 M41,56m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0 M67,56m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0 M54,72m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0" />
+
+    <!-- Glowing Accent Star in Top-Right Lobe -->
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M64,41L65.2,43.8L68,45L65.2,46.2L64,49L62.8,46.2L60,45L62.8,43.8Z" />
+
 </vector>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Sudoku Board Outer Border -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:pathData="M27,26h54a9,9 0 0,1 9,9v54a9,9 0 0,1 -9,9h-54a9,9 0 0,1 -9,-9v-54a9,9 0 0,1 9,-9z" />
+
+    <!-- 3x3 Grid Lines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.5"
+        android:pathData="M45,26L45,80 M63,26L63,80 M18,44L90,44 M18,62L90,62" />
+
+    <!-- Brain Hemisphere Left -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,34 C44,34 36,40 36,49 C36,56 42,60 46,63 C49,65 52,68 54,72" />
+
+    <!-- Brain Hemisphere Right -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,34 C64,34 72,40 72,49 C72,56 66,60 62,63 C59,65 56,68 54,72" />
+
+    <!-- Circuit / Logic Nodes -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,34m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0 M37,45m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0 M71,45m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0 M41,56m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0 M67,56m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0 M54,72m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+
+</vector>
