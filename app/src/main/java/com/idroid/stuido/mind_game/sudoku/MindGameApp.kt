@@ -119,7 +119,11 @@ fun MindGameApp(themePrefs: ThemePrefs) {
         resume?.let { reserveSessionId(it.id) }
         mutableStateOf(resume?.encode().orEmpty())
     }
-    val playRequest = remember(encodedPlayRequest) { decodePlayRequest(encodedPlayRequest) }
+    // 进程重建时 rememberSaveable 直接还原旧 id、不走上面的初始化：同样要占位，
+    // 否则之后的新局 / 继续会与它撞同一个 ViewModel key。
+    val playRequest = remember(encodedPlayRequest) {
+        decodePlayRequest(encodedPlayRequest)?.also { reserveSessionId(it.id) }
+    }
 
     fun startPlay(request: PlayRequest) { encodedPlayRequest = request.encode() }
 
