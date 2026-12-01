@@ -172,7 +172,8 @@ class GameViewModel(
         lastRequest = saved.config
         lastGame = saved.config to GameSeed(
             size = saved.board.size,
-            values = saved.board.values,
+            // 重开要回到初始盘面：只保留给定格，丢掉存档里的玩家填写。
+            values = saved.board.values.mapIndexed { i, v -> if (i in saved.board.givens) v else 0 },
             solution = saved.board.solution,
             givens = saved.board.givens,
         )

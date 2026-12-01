@@ -384,6 +384,23 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `retry after restore resets to the original givens`() = runGameTest {
+        val vm = newViewModel()
+        // 存档里有玩家填写（含一个错数）：重开后都应清掉。
+        val saved = savedState().let {
+            it.copy(board = it.board.copy(values = it.board.values.toMutableList().apply { this[13] = 3; this[14] = 2 }))
+        }
+        vm.dispatch(GameEvent.RestoreGame(saved))
+
+        vm.dispatch(GameEvent.RetrySamePuzzle)
+        val board = vm.uiState.value.board
+        board.values.indices.forEach { i ->
+            val expected = if (i in saved.board.givens) saved.board.values[i] else 0
+            assertEquals("cell $i", expected, board.values[i])
+        }
+    }
+
+    @Test
     fun `restored started game keeps ticking from the saved time`() = runGameTest {
         val vm = newViewModel()
         vm.dispatch(GameEvent.RestoreGame(savedState()))
