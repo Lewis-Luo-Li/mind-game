@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +27,8 @@ import com.idroid.stuido.mind_game.core.ui.components.button.ButtonConfig
 import com.idroid.stuido.mind_game.core.ui.components.button.ButtonStyle
 import com.idroid.stuido.mind_game.core.ui.components.button.ButtonUiContent
 import com.idroid.stuido.mind_game.core.ui.components.button.ButtonVariant
+import com.idroid.stuido.mind_game.core.ui.components.button.IconButtonStyle
+import com.idroid.stuido.mind_game.core.ui.components.button.IconButtonUiContent
 import com.idroid.stuido.mind_game.core.ui.components.modecard.ModeCard
 import com.idroid.stuido.mind_game.core.ui.components.modecard.ModeCardConfig
 import com.idroid.stuido.mind_game.core.ui.components.modecard.ModeCardStyle
@@ -38,6 +38,10 @@ import com.idroid.stuido.mind_game.core.ui.components.progress.CycleProgressDots
 import com.idroid.stuido.mind_game.core.ui.components.progress.CycleProgressDotsStyle
 import com.idroid.stuido.mind_game.core.ui.components.progress.CycleProgressDotsUiContent
 import com.idroid.stuido.mind_game.core.ui.components.text.BaseText
+import com.idroid.stuido.mind_game.core.ui.components.topbar.TopBar
+import com.idroid.stuido.mind_game.core.ui.components.topbar.TopBarUiConfig
+import com.idroid.stuido.mind_game.core.ui.components.topbar.TopBarUiContent
+import com.idroid.stuido.mind_game.core.ui.components.topbar.TopBarUiStyle
 import com.idroid.stuido.mind_game.core.ui.theme.AppThemeMode
 import com.idroid.stuido.mind_game.core.ui.theme.MindgameTheme
 import com.idroid.stuido.mind_game.core.ui.theme.Theme
@@ -60,6 +64,7 @@ internal fun HomeRoute(
     onPlayLevel: (level: Int) -> Unit,
     onContinueLevel: () -> Unit,
     onOpenSettings: () -> Unit,
+    onBack: () -> Unit,
     clock: Clock = Clock.systemUTC(),
 ) {
     val now by produceState(clock.instant(), clock) {
@@ -87,6 +92,7 @@ internal fun HomeRoute(
             }
         },
         onOpenSettings = onOpenSettings,
+        onBack = onBack,
     )
 }
 
@@ -96,26 +102,59 @@ internal fun HomeScreen(
     onPlayDaily: () -> Unit,
     onPlayLevel: () -> Unit,
     onOpenSettings: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val cardStyle = homeCardStyle()
     val buttonStyle = homeButtonStyle()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.home_subtitle), style = MaterialTheme.typography.bodyMedium)
-
-        state.daily?.let { daily -> DailyCard(daily, cardStyle, buttonStyle, onPlayDaily) }
-        state.ladder?.let { ladder -> LadderCard(ladder, cardStyle, buttonStyle, onPlayLevel) }
-
-        OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.home_settings))
+    Column(modifier = Modifier.fillMaxSize()) {
+        HomeTopBar(onBack = onBack, onOpenSettings = onOpenSettings)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            state.daily?.let { daily -> DailyCard(daily, cardStyle, buttonStyle, onPlayDaily) }
+            state.ladder?.let { ladder -> LadderCard(ladder, cardStyle, buttonStyle, onPlayLevel) }
         }
     }
+}
+
+/** 与主菜单（MainScreen）一致的顶栏：返回 + 居中标题 + 设置。 */
+@Composable
+private fun HomeTopBar(onBack: () -> Unit, onOpenSettings: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val iconButtonStyle = IconButtonStyle(
+        surfaceColor = colors.surface,
+        iconTintColor = colors.onSurface,
+        surfaceSize = 48.dp,
+        iconSize = 24.dp,
+    )
+    TopBar(
+        uiContent = TopBarUiContent(
+            onBackClick = onBack,
+            onSettingsClick = onOpenSettings,
+            topBarTitle = stringResource(R.string.game_sudoku_title),
+            backButtonUiContent = IconButtonUiContent(
+                icon = Theme.icons.back,
+                contentDescription = stringResource(R.string.action_back),
+                onClick = onBack,
+            ),
+            settingsButtonUiContent = IconButtonUiContent(
+                icon = Theme.icons.settings,
+                contentDescription = stringResource(R.string.home_settings_desc),
+                onClick = onOpenSettings,
+            ),
+        ),
+        uiConfig = TopBarUiConfig(),
+        uiStyle = TopBarUiStyle(
+            topbarBgColor = colors.background,
+            titleTextColor = colors.onBackground,
+            backButtonStyle = iconButtonStyle,
+            settingsButtonStyle = iconButtonStyle,
+        ),
+    )
 }
 
 @Composable
@@ -275,6 +314,7 @@ private fun HomeScreenNewPlayerPreview() {
             onPlayDaily = {},
             onPlayLevel = {},
             onOpenSettings = {},
+            onBack = {},
         )
     }
 }
@@ -298,6 +338,7 @@ private fun HomeScreenSolvedPreview() {
             onPlayDaily = {},
             onPlayLevel = {},
             onOpenSettings = {},
+            onBack = {},
         )
     }
 }
@@ -320,6 +361,7 @@ private fun HomeScreenSmallPreview() {
             onPlayDaily = {},
             onPlayLevel = {},
             onOpenSettings = {},
+            onBack = {},
         )
     }
 }

@@ -282,6 +282,7 @@ private fun GameHost(
             onPlayLevel = onPlayLevel,
             onContinueLevel = onContinueLevel,
             onOpenSettings = onOpenSettings,
+            onBack = onBack,
         )
 
         GameId.CROSSWORD, GameId.ZOODUKU -> ComingSoonScreen(
