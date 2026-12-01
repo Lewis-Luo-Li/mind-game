@@ -306,6 +306,23 @@ class GameReducerTest {
     }
 
     @Test
+    fun `擦除空格不启动计时器也不记撤销`() {
+        val s = startedState()
+        val erased = GameReducer.erase(s, 12)
+        assertFalse(erased.progress.timerStarted)
+        assertEquals(s, erased)
+    }
+
+    @Test
+    fun `擦除带笔记的空格启动计时器`() {
+        val noted = GameReducer.toggleNote(startedState(), 12, 2)
+            .let { it.copy(progress = it.progress.copy(timerStarted = false)) }
+        val erased = GameReducer.erase(noted, 12)
+        assertTrue(erased.progress.timerStarted)
+        assertTrue(erased.board.notes[12].isNullOrEmpty())
+    }
+
+    @Test
     fun `startGame 重开时计时器复位为未启动`() {
         val played = GameReducer.inputNumber(startedState(), 12, 2)
         assertFalse(GameReducer.startGame(played, seed()).progress.timerStarted)

@@ -133,7 +133,11 @@ object GameReducer {
         return next.recordHistory(state)
     }
 
-    fun erase(state: GameUiState, index: Int): GameUiState = inputNumber(state, index, 0)
+    fun erase(state: GameUiState, index: Int): GameUiState {
+        // 空格且无笔记：无可擦除，原样返回（不记撤销、不启动计时）。
+        if (state.board.values.getOrNull(index) == 0 && state.board.notes[index].isNullOrEmpty()) return state
+        return inputNumber(state, index, 0)
+    }
 
     /** 撤销：弹出最近一份快照，恢复盘面与选中；不回滚错误 / 计时 / 提示 / outcome。 */
     fun undo(state: GameUiState): GameUiState {
