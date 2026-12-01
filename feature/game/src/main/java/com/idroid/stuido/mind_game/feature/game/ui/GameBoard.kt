@@ -53,7 +53,7 @@ fun GameBoard(
     ) {
         // 字号随实际格宽缩放：固定字号在极小棋盘上会溢出格界、与邻格重叠。
         val cellDp = maxWidth / size
-        val digitFontSize: TextUnit = minOf(mainDigitFontSize(size).value, cellDp.value * 0.5f).sp
+        val digitFontSize: TextUnit = minOf(mainDigitFontSize(size).value, cellDp.value * 0.6f).sp
         val noteFontSize: TextUnit = minOf(noteFontSize(size).value, cellDp.value * 0.22f).sp
         Column(modifier = Modifier.fillMaxSize()) {
             repeat(size) { r ->

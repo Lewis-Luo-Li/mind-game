@@ -158,9 +158,9 @@ private fun NotesGrid(notes: Set<Int>, maxDigit: Int, noteFontSize: TextUnit = n
 }
 
 internal fun mainDigitFontSize(size: Int): TextUnit = when {
-    size <= 4 -> 28.sp
-    size <= 6 -> 24.sp
-    else -> 20.sp
+    size <= 4 -> 32.sp
+    size <= 6 -> 28.sp
+    else -> 24.sp
 }
 
 internal fun noteFontSize(size: Int): TextUnit = when {
