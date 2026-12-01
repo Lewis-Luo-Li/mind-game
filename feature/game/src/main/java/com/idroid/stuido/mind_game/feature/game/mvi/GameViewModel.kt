@@ -172,7 +172,8 @@ class GameViewModel(
         lastRequest = saved.config
         lastGame = saved.config to GameSeed(
             size = saved.board.size,
-            values = saved.board.values,
+            // 重开要回到初始盘面：只保留给定格，丢掉存档里的玩家填写。
+            values = saved.board.values.mapIndexed { i, v -> if (i in saved.board.givens) v else 0 },
             solution = saved.board.solution,
             givens = saved.board.givens,
         )
@@ -321,8 +322,8 @@ class GameViewModel(
         tickerJob = viewModelScope.launch {
             while (true) {
                 delay(1_000)
-                // 仅在 RUNNING 时自我推进 1 秒
-                if (_uiState.value.progress.status == GameStatus.RUNNING) {
+                // 仅在 RUNNING 且玩家已首次操作后自我推进 1 秒
+                if (_uiState.value.progress.isTimerTicking) {
                     tick(_uiState.value.progress.timerSeconds + 1)
                 }
             }
@@ -330,7 +331,7 @@ class GameViewModel(
     }
 
     private fun tick(elapsedSeconds: Int) {
-        if (_uiState.value.progress.status == GameStatus.RUNNING) {
+        if (_uiState.value.progress.isTimerTicking) {
             _uiState.update { GameReducer.tick(it, elapsedSeconds) }
         }
     }

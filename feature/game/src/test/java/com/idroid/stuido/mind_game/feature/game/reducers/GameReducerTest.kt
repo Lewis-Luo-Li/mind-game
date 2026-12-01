@@ -273,6 +273,61 @@ class GameReducerTest {
         assertEquals(InputMode.NOTE, s.selection.inputMode)
     }
 
+    // 计时器首次操作启动
+    @Test
+    fun `startGame 后计时器未启动 选格不启动`() {
+        val s = startedState()
+        assertFalse(s.progress.timerStarted)
+        assertFalse(GameReducer.selectCell(s, 12).progress.timerStarted)
+        assertFalse(GameReducer.toggleNoteMode(s).progress.timerStarted)
+    }
+
+    @Test
+    fun `inputNumber 启动计时器`() {
+        assertTrue(GameReducer.inputNumber(startedState(), 12, 2).progress.timerStarted)
+    }
+
+    @Test
+    fun `toggleNote 启动计时器`() {
+        assertTrue(GameReducer.toggleNote(startedState(), 12, 2).progress.timerStarted)
+    }
+
+    @Test
+    fun `useHint 启动计时器`() {
+        assertTrue(GameReducer.useHint(startedState(), 12, solution[12]).progress.timerStarted)
+    }
+
+    @Test
+    fun `无效操作不启动计时器`() {
+        val s = startedState()
+        // 给定格不可改：状态原样返回。
+        assertFalse(GameReducer.inputNumber(s, 0, 1).progress.timerStarted)
+        assertFalse(GameReducer.toggleNote(s, 0, 1).progress.timerStarted)
+    }
+
+    @Test
+    fun `擦除空格不启动计时器也不记撤销`() {
+        val s = startedState()
+        val erased = GameReducer.erase(s, 12)
+        assertFalse(erased.progress.timerStarted)
+        assertEquals(s, erased)
+    }
+
+    @Test
+    fun `擦除带笔记的空格启动计时器`() {
+        val noted = GameReducer.toggleNote(startedState(), 12, 2)
+            .let { it.copy(progress = it.progress.copy(timerStarted = false)) }
+        val erased = GameReducer.erase(noted, 12)
+        assertTrue(erased.progress.timerStarted)
+        assertTrue(erased.board.notes[12].isNullOrEmpty())
+    }
+
+    @Test
+    fun `startGame 重开时计时器复位为未启动`() {
+        val played = GameReducer.inputNumber(startedState(), 12, 2)
+        assertFalse(GameReducer.startGame(played, seed()).progress.timerStarted)
+    }
+
     // 暂停 / 计时 / 错误
     @Test
     fun `togglePause 在 RUNNING 与 PAUSED 之间切换`() {

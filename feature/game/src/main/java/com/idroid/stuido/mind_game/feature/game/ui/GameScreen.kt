@@ -154,7 +154,7 @@ fun GameScreen(
                 disabledContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                 badgeBackgroundColor = colorScheme.primary,
                 badgeContentColor = colorScheme.onPrimary,
-                keySize = 36.dp,
+                keySize = 48.dp,
                 digitStyle = Theme.typography.bodyStyleNormal,
                 badgeStyle = Theme.typography.labelStyle,
             )
@@ -208,9 +208,13 @@ fun GameScreen(
                 StatusInfoRow(
                     uiContent = StatusInfoRowUiContent(
                         items = listOf(
-                            // D4：点击计时器切换暂停/继续。
+                            // D4：点击计时器切换暂停/继续；计时中显示暂停图标，否则显示播放图标。
                             StatusChipUiContent(
-                                icon = Theme.icons.timer,
+                                icon = if (state.progress.isTimerTicking) {
+                                    Theme.icons.pause
+                                } else {
+                                    Theme.icons.play
+                                },
                                 contentDescription = stringResource(R.string.game_status_timer),
                                 text = formatTimer(state.progress.timerSeconds),
                                 onClick = { dispatch(GameEvent.TogglePause) },

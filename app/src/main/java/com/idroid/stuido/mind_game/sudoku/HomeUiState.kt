@@ -28,6 +28,8 @@ internal data class LadderCardState(
     val round: Int,
     val positionInRound: Int,
     val roundSize: Int,
+    /** 当前关卡有未完成的存档：按钮显示「继续」并从存档恢复。 */
+    val hasInProgressGame: Boolean = false,
 )
 
 internal fun homeUiState(
@@ -35,6 +37,8 @@ internal fun homeUiState(
     ladderLevel: Int,
     dailySolvedDay: LocalDate?,
     now: Instant,
+    /** 存档中进行到一半的天梯关卡号；与当前关卡一致时才显示「继续」。 */
+    inProgressLadderLevel: Int? = null,
 ): HomeUiState {
     val dailySection = config.sudoku.daily
     val daily = if (dailySection.enabled) {
@@ -61,6 +65,7 @@ internal fun homeUiState(
             round = plan.roundOf(level),
             positionInRound = plan.positionInRound(level),
             roundSize = plan.roundSize,
+            hasInProgressGame = inProgressLadderLevel == level,
         )
     } else {
         null

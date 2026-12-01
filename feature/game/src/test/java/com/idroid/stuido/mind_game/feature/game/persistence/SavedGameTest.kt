@@ -70,6 +70,7 @@ class SavedGameTest {
                 hintRewardsUsed = 1,
                 lifeRewardsUsed = 1,
                 gameInstance = 3,
+                timerStarted = true,
             ),
         )
     }
@@ -99,6 +100,23 @@ class SavedGameTest {
         assertEquals(original.progress.copy(isBusy = false), restored.progress)
         // 撤销历史不落盘。
         assertTrue(restored.history.isEmpty())
+    }
+
+    @Test
+    fun `未开始计时的存档恢复后仍未开始`() {
+        val fresh = inProgress().let {
+            it.copy(progress = it.progress.copy(timerSeconds = 0, timerStarted = false))
+        }
+        val restored = fresh.toSavedGame(requestId = 1L).let(::encodeDecode).toRestore()
+        assertEquals(false, restored?.progress?.timerStarted)
+    }
+
+    @Test
+    fun `缺 timerStarted 字段的旧存档按已计时秒数推断`() {
+        val legacy = inProgress().toSavedGame(requestId = 1L).copy(timerStarted = false)
+        assertEquals(true, legacy.toRestore()?.progress?.timerStarted)
+        val legacyFresh = legacy.copy(timerSeconds = 0)
+        assertEquals(false, legacyFresh.toRestore()?.progress?.timerStarted)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.idroid.stuido.mind_game.sudoku
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -80,6 +81,15 @@ class HomeScreenTest {
         composeTestRule.onNodeWithText("Solved · next puzzle in 03:12:45").assertIsDisplayed()
         composeTestRule.onNodeWithText("Play again").assertIsDisplayed()
         composeTestRule.onAllNodesWithText("Play")[0].assertIsDisplayed()
+    }
+
+    @Test
+    fun inProgressLevelShowsContinue() {
+        setHome(HomeUiState(daily, ladder.copy(hasInProgressGame = true)))
+        composeTestRule.onNodeWithText("Continue").performScrollTo().assertIsDisplayed().performClick()
+        assertEquals(1, levelTaps)
+        // Daily 按钮仍为 Play。
+        composeTestRule.onAllNodesWithText("Play").assertCountEquals(1)
     }
 
     @Test

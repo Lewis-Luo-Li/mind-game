@@ -20,7 +20,7 @@ import com.idroid.stuido.mind_game.core.ui.theme.Theme
 import com.idroid.stuido.mind_game.feature.game.R
 
 /**
- * 底部第二节：快捷工具行（Undo / Notes / Erase / Hint），对齐 docs/sudoku_ui.jpeg。
+ * 底部第二节：快捷工具行（Undo / Erase / Notes / Hint），对齐 docs/sudoku_ui.jpeg。
  * 圆形图标钮 + 文字标签，均匀排开；Check 已移除、Pause 改为点击计时器（D4）。
  * 一律以回调上抛，由宿主派发 MVI 事件。
  */
@@ -50,8 +50,8 @@ fun GameToolBar(
         disabledContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
         badgeBackgroundColor = colorScheme.primary,
         badgeContentColor = colorScheme.onPrimary,
-        surfaceSize = 48.dp,
-        iconSize = 24.dp,
+        surfaceSize = 64.dp,
+        iconSize = 30.dp,
         labelStyle = Theme.typography.bodyStyleNormal,
         badgeStyle = Theme.typography.labelStyle,
     )
@@ -60,7 +60,7 @@ fun GameToolBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -76,6 +76,16 @@ fun GameToolBar(
             )
             LabeledCircleButton(
                 uiContent = LabeledCircleButtonUiContent(
+                    icon = Theme.icons.erase,
+                    contentDescription = stringResource(R.string.tool_erase),
+                    label = stringResource(R.string.tool_erase),
+                    onClick = onErase,
+                ),
+                uiConfig = LabeledCircleButtonConfig(enabled = canErase),
+                uiStyle = buttonStyle,
+            )
+            LabeledCircleButton(
+                uiContent = LabeledCircleButtonUiContent(
                     icon = Theme.icons.notes,
                     contentDescription = stringResource(R.string.tool_notes),
                     label = stringResource(R.string.tool_notes),
@@ -83,16 +93,6 @@ fun GameToolBar(
                     onClick = onNoteMode,
                 ),
                 uiConfig = LabeledCircleButtonConfig(active = noteMode),
-                uiStyle = buttonStyle,
-            )
-            LabeledCircleButton(
-                uiContent = LabeledCircleButtonUiContent(
-                    icon = Theme.icons.erase,
-                    contentDescription = stringResource(R.string.tool_erase),
-                    label = stringResource(R.string.tool_erase),
-                    onClick = onErase,
-                ),
-                uiConfig = LabeledCircleButtonConfig(enabled = canErase),
                 uiStyle = buttonStyle,
             )
             LabeledCircleButton(

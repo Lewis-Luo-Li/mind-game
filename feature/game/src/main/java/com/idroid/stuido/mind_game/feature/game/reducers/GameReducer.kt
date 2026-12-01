@@ -100,6 +100,7 @@ object GameReducer {
         val updated = state.copy(
             board = board.copy(values = values, notes = notes),
             selection = state.selection.copy(index = index, conflicts = emptySet()),
+            progress = state.progress.copy(timerStarted = true),
         )
         return updated.recordHistory(state)
     }
@@ -109,7 +110,10 @@ object GameReducer {
         val updated = inputNumber(state, index, value)
         return updated.copy(
             selection = updated.selection.copy(index = index),
-            progress = updated.progress.copy(hintsUsed = state.progress.hintsUsed + 1),
+            progress = updated.progress.copy(
+                hintsUsed = state.progress.hintsUsed + 1,
+                timerStarted = true,
+            ),
         )
     }
 
@@ -124,11 +128,16 @@ object GameReducer {
         val next = state.copy(
             board = board.copy(notes = notes),
             selection = state.selection.copy(index = index, conflicts = emptySet()),
+            progress = state.progress.copy(timerStarted = true),
         )
         return next.recordHistory(state)
     }
 
-    fun erase(state: GameUiState, index: Int): GameUiState = inputNumber(state, index, 0)
+    fun erase(state: GameUiState, index: Int): GameUiState {
+        // 空格且无笔记：无可擦除，原样返回（不记撤销、不启动计时）。
+        if (state.board.values.getOrNull(index) == 0 && state.board.notes[index].isNullOrEmpty()) return state
+        return inputNumber(state, index, 0)
+    }
 
     /** 撤销：弹出最近一份快照，恢复盘面与选中；不回滚错误 / 计时 / 提示 / outcome。 */
     fun undo(state: GameUiState): GameUiState {

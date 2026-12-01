@@ -98,11 +98,15 @@ fun MindGameApp(themePrefs: ThemePrefs) {
     val progressStore = remember { PlayerProgressStore(context) }
     val savedGameStore = remember { SavedGameStore(context) }
 
+    fun loadResumable() = savedGameStore.loadResumable(
+        DailySchedule.from(gameConfig.sudoku.daily).puzzleDay(Instant.now()),
+    )
+
     // 冷启动可恢复的存档：跨期每日挑战 / 版本不符 / 已结束的局都会被判废并清除。
-    val resumableGame = remember {
-        val todayDailyDay = DailySchedule.from(gameConfig.sudoku.daily).puzzleDay(Instant.now())
-        savedGameStore.loadResumable(todayDailyDay)
-    }
+    val resumableGame = remember { loadResumable() }
+
+    // 下一局要铺入的存档：冷启动为上面的存档；主页点「继续」时换成那一刻重新读出的存档。
+    var restoreSource by remember { mutableStateOf(resumableGame) }
 
     // 当前对局以「编码后的 PlayRequest」存放在 rememberSaveable 中：
     //  - 旋转 / 进程重建后仍是同一局（id 不变 → sessionKey 不变 → ViewModel 复用）；
@@ -115,7 +119,11 @@ fun MindGameApp(themePrefs: ThemePrefs) {
         resume?.let { reserveSessionId(it.id) }
         mutableStateOf(resume?.encode().orEmpty())
     }
-    val playRequest = remember(encodedPlayRequest) { decodePlayRequest(encodedPlayRequest) }
+    // 进程重建时 rememberSaveable 直接还原旧 id、不走上面的初始化：同样要占位，
+    // 否则之后的新局 / 继续会与它撞同一个 ViewModel key。
+    val playRequest = remember(encodedPlayRequest) {
+        decodePlayRequest(encodedPlayRequest)?.also { reserveSessionId(it.id) }
+    }
 
     fun startPlay(request: PlayRequest) { encodedPlayRequest = request.encode() }
 
@@ -141,8 +149,8 @@ fun MindGameApp(themePrefs: ThemePrefs) {
     if (req != null) {
         // 仅当存档确实属于本局时才铺状态；新开的一局没有匹配的存档（id 不同）。
         // 只在 id 变化时重算，避免每次重组都反序列化一遍盘面。
-        val restoreState = remember(req.id, resumableGame) {
-            resumableGame?.takeIf { it.requestId == req.id }?.toRestore()
+        val restoreState = remember(req.id, restoreSource) {
+            restoreSource?.takeIf { it.requestId == req.id }?.toRestore()
         }
         GameScreenRoute(
             onExit = { encodedPlayRequest = "" },
@@ -226,6 +234,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 game = dest.game,
                 gameConfig = gameConfig,
                 progressStore = progressStore,
+                savedGameStore = savedGameStore,
                 onBack = ::pop,
                 onOpenSettings = { navigate(Dest.Settings) },
                 onPlayDaily = {
@@ -233,6 +242,15 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 },
                 onPlayLevel = { level ->
                     startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level))
+                },
+                onContinueLevel = continueLevel@{
+                    val saved = loadResumable()
+                    val resume = saved?.toResumePlayRequest() ?: return@continueLevel
+                    // 换新 id：退出时那局的 ViewModel 仍驻留（计时器可能还在走），
+                    // 复用旧 key 会接回它而不是存档；新 id → 新 VM → 按存档原样恢复。
+                    val id = nextSessionId()
+                    restoreSource = saved.copy(requestId = id)
+                    startPlay(resume.copy(id = id))
                 },
             )
         }
@@ -248,17 +266,21 @@ private fun GameHost(
     game: GameId,
     gameConfig: GameRemoteConfig,
     progressStore: PlayerProgressStore,
+    savedGameStore: SavedGameStore,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     onPlayDaily: () -> Unit,
     onPlayLevel: (level: Int) -> Unit,
+    onContinueLevel: () -> Unit,
 ) {
     when (game) {
         GameId.SUDOKU -> HomeRoute(
             gameConfig = gameConfig,
             progressStore = progressStore,
+            savedGameStore = savedGameStore,
             onPlayDaily = onPlayDaily,
             onPlayLevel = onPlayLevel,
+            onContinueLevel = onContinueLevel,
             onOpenSettings = onOpenSettings,
         )
 

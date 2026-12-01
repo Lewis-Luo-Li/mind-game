@@ -43,8 +43,9 @@ fun NumberKeypad(
                 .fillMaxWidth()
                 .padding(horizontal = 6.dp, vertical = 8.dp),
         ) {
-            // 窄屏（分屏/小窗）每格不足 keySize 时按键宽缩键，避免相邻键重叠。
-            val keySize = keySizeForWidth(maxWidth, uiContent.digits, uiStyle.keySize)
+            // 键高固定为 keySize；键宽受格宽限制（常见手机宽度放不下 9 个 48dp 方键），
+            // 窄时变为竖向圆角矩形，键高（触控目标）不变。
+            val keyWidth = keySizeForWidth(maxWidth, uiContent.digits, uiStyle.keySize)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -63,7 +64,8 @@ fun NumberKeypad(
                         ),
                         onClick = { uiContent.onDigit(digit) },
                         uiStyle = uiStyle,
-                        keySize = keySize,
+                        keyWidth = keyWidth,
+                        keyHeight = uiStyle.keySize,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -83,12 +85,16 @@ internal fun isDigitKeyEnabled(
     zeroCountEnabled: Set<Int>,
 ): Boolean = enabled && (remaining > 0 || digit in zeroCountEnabled)
 
+/** 相邻两键之间的最小水平间隔。 */
+internal val KEY_GAP: Dp = 3.dp
+
 /**
- * 键边长：每格可用宽 = maxWidth/digits，取 min(格宽 - 4dp 间隔, keySize)，下限 16dp。
+ * 键宽：每格可用宽 = maxWidth/digits，取 min(格宽 - [KEY_GAP], keySize)，下限 16dp。
+ * 键高不受此限制，始终为 keySize。
  */
 internal fun keySizeForWidth(maxWidth: Dp, digits: Int, keySize: Dp): Dp {
     if (digits <= 0) return keySize
-    return (maxWidth / digits - 4.dp).coerceAtMost(keySize).coerceAtLeast(16.dp)
+    return (maxWidth / digits - KEY_GAP).coerceAtMost(keySize).coerceAtLeast(16.dp)
 }
 
 /** 单个数字键：圆角方形 + 居中数字 + 下缘剩余次数徽标。 */
@@ -99,7 +105,8 @@ private fun KeyButton(
     enabled: Boolean,
     onClick: () -> Unit,
     uiStyle: NumberKeypadStyle,
-    keySize: Dp,
+    keyWidth: Dp,
+    keyHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
     // 整格可点（而非仅 keySize 内）：pointerInput 直接吃触控，不产生额外语义节点
@@ -116,7 +123,7 @@ private fun KeyButton(
     ) {
         Box {
             Surface(
-                modifier = Modifier.size(keySize),
+                modifier = Modifier.size(width = keyWidth, height = keyHeight),
                 shape = uiStyle.shape,
                 color = if (enabled) uiStyle.surfaceColor else uiStyle.disabledSurfaceColor,
                 enabled = enabled,

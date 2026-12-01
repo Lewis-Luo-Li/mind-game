@@ -54,9 +54,9 @@ class NumberKeypadLogicTest {
 
     @Test
     fun `narrow screen shrinks key to slot width minus gap`() {
-        // 9 keys on 320dp: slot ~35.6dp → key 31.6dp < 36dp, prevents overlap
+        // 9 keys on 320dp: slot ~35.6dp → key 32.6dp < 36dp, prevents overlap
         val size = keySizeForWidth(maxWidth = 320.dp, digits = 9, keySize = 36.dp)
-        assertEquals(320.dp / 9 - 4.dp, size)
+        assertEquals(320.dp / 9 - KEY_GAP, size)
         assertTrue(size < 36.dp)
     }
 
@@ -64,6 +64,15 @@ class NumberKeypadLogicTest {
     fun `shrunk key never reaches slot width (keeps a gap)`() {
         val size = keySizeForWidth(maxWidth = 300.dp, digits = 9, keySize = 36.dp)
         assertTrue(size <= 300.dp / 9)
+    }
+
+    @Test
+    fun `48dp keys narrow to the slot on a typical 360dp phone`() {
+        // 360dp 屏 - 12dp 内边距 = 348dp：9 键各 ~35.7dp 宽（键高仍为 48dp，由布局保证）。
+        val width = keySizeForWidth(maxWidth = 348.dp, digits = 9, keySize = 48.dp)
+        assertEquals(348.dp / 9 - KEY_GAP, width)
+        // 4 键（MINI）宽度充足，保持 48dp 方键。
+        assertEquals(48.dp, keySizeForWidth(maxWidth = 348.dp, digits = 4, keySize = 48.dp))
     }
 
     @Test
