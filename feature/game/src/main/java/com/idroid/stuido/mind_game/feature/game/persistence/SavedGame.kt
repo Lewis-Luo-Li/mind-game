@@ -71,6 +71,8 @@ data class SavedGame(
     val hintRewardsUsed: Int = 0,
     val lifeRewardsUsed: Int = 0,
     val gameInstance: Int = 0,
+    /** 旧存档没有此字段：恢复时以 `timerSeconds > 0` 兜底推断。 */
+    val timerStarted: Boolean = false,
 
     // ---------------- 选中态 ----------------
     val selectedIndex: Int? = null,
@@ -106,6 +108,7 @@ fun GameUiState.toSavedGame(requestId: Long, puzzleDay: String? = null): SavedGa
     hintRewardsUsed = progress.hintRewardsUsed,
     lifeRewardsUsed = progress.lifeRewardsUsed,
     gameInstance = progress.gameInstance,
+    timerStarted = progress.timerStarted,
     selectedIndex = selection.index,
     inputMode = selection.inputMode.name,
 )
@@ -180,6 +183,7 @@ fun SavedGame.toRestore(): GameUiState? {
             hintRewardsUsed = hintRewardsUsed.coerceAtLeast(0),
             lifeRewardsUsed = lifeRewardsUsed.coerceAtLeast(0),
             gameInstance = gameInstance.coerceAtLeast(0),
+            timerStarted = timerStarted || timerSeconds > 0,
         ),
         history = emptyList(),
     )

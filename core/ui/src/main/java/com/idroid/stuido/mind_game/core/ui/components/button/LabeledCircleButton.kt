@@ -18,7 +18,7 @@ import com.idroid.stuido.mind_game.core.ui.components.text.TextConfig
 import com.idroid.stuido.mind_game.core.ui.util.isHidden
 
 /**
- * 圆形图标按钮 + 底部文字标签：用于辅助工具行（Undo / Notes / Erase / Hint）。
+ * 圆形图标按钮 + 底部文字标签：用于辅助工具行（Undo / Erase / Notes / Hint）。
  * - [LabeledCircleButtonUiContent.badge] 非空时在圆右上叠加徽标（"On" / 计数）；
  * - [LabeledCircleButtonConfig.enabled] 为 false 时图标与标签置灰且点击无效；
  * - [LabeledCircleButtonConfig.active] 为 true 时以主题描边/填充高亮圆形。

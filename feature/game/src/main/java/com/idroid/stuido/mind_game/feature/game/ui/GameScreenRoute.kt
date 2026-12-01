@@ -159,7 +159,12 @@ fun GameScreenRoute(
     GameScreen(
         state = state,
         dispatch = vm::dispatch,
-        onExit = onExit,
+        // 退出前补存一次：计时落盘有节流，否则「继续」时会丢掉最后几秒。
+        onExit = {
+            val current = vm.uiState.value
+            if (shouldPersist(null, current)) onPersist(current)
+            onExit()
+        },
         onOpenSettings = onOpenSettings,
         snackbarHostState = snackbarHostState,
         onHintAd = {

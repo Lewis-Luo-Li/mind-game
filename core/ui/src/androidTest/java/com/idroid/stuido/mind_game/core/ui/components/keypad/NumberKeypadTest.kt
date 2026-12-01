@@ -1,6 +1,13 @@
 package com.idroid.stuido.mind_game.core.ui.components.keypad
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -38,9 +45,12 @@ class NumberKeypadTest {
         zeroCountEnabled: Set<Int> = emptySet(),
         enabled: Boolean = true,
         onDigit: (Int) -> Unit = {},
+        modifier: Modifier = Modifier,
+        keySize: Dp = 36.dp,
     ) {
         composeTestRule.setContent {
             NumberKeypad(
+                modifier = modifier,
                 uiContent = NumberKeypadUiContent(
                     digits = digits,
                     remaining = remaining,
@@ -48,7 +58,7 @@ class NumberKeypadTest {
                     onDigit = onDigit,
                 ),
                 uiConfig = NumberKeypadConfig(enabled = enabled),
-                uiStyle = testStyle(),
+                uiStyle = testStyle().copy(keySize = keySize),
             )
         }
     }
@@ -118,5 +128,26 @@ class NumberKeypadTest {
         keys().assertCountEquals(4)
         keys()[0].assertIsNotEnabled()
         keys()[3].assertIsNotEnabled() // zeroCountEnabled must not bypass global disable
+    }
+
+    @Test
+    fun nineKeysKeepFullHeightOnNarrowRow() {
+        setKeypad(
+            digits = 9,
+            remaining = List(9) { 1 },
+            modifier = Modifier.width(360.dp),
+            keySize = 48.dp,
+        )
+        // 360dp 宽放不下 9 个 48dp 方键：键宽收窄，键高保持 48dp。
+        keys()[0].assertHeightIsEqualTo(48.dp)
+        keys()[8].assertHeightIsEqualTo(48.dp)
+        keys()[0].assertWidthIsAtLeast(30.dp)
+    }
+
+    @Test
+    fun fourKeysStaySquareWhenRowIsWideEnough() {
+        setKeypad(digits = 4, remaining = List(4) { 1 }, modifier = Modifier.width(360.dp), keySize = 48.dp)
+        keys()[0].assertHeightIsEqualTo(48.dp)
+        keys()[0].assertWidthIsEqualTo(48.dp)
     }
 }

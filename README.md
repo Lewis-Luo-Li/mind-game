@@ -4,7 +4,7 @@ An Android puzzle-game app built with Kotlin and Jetpack Compose. The first (and
 
 - **Daily Challenge**: one shared 9×9 Hard puzzle for everyone, refreshing at 5pm Sydney time; solve it once per day.
 - **Level N**: solve to unlock the next level; 20-level rounds contain five each of Easy, Medium, Hard and Expert (round 1 is ordered, later rounds are shuffled).
-- **In-game tools**: undo, pencil notes, erase, limited hints, debug-only solution reveal, pause (tap the timer), timer and configurable lives.
+- **In-game tools**: undo, pencil notes, erase, limited hints, debug-only solution reveal, pause (tap the timer), a timer that starts on the first move (input, note or hint) and configurable lives. An unfinished game is saved automatically; the ladder card shows **Continue** to resume it.
 - **Theming**: System / Light / Dark mode and four accent palettes (Lilac, Ocean, Forest, Sunset), applied live.
 
 ---
@@ -166,7 +166,7 @@ sequenceDiagram
     end
     Gen-->>Factory: SudokuBoardConfig
     Factory-->>VM: GameSeed (values, solution, givens)
-    VM->>VM: GameReducer.startGame -> status RUNNING, timer starts
+    VM->>VM: GameReducer.startGame -> status RUNNING (timer waits for the first move)
     VM-->>Route: uiState (StateFlow)
     Route-->>Player: GameScreen renders board
 ```

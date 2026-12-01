@@ -11,8 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -53,8 +55,10 @@ internal object HomeTestTags {
 internal fun HomeRoute(
     gameConfig: GameRemoteConfig,
     progressStore: PlayerProgressStore,
+    savedGameStore: SavedGameStore,
     onPlayDaily: () -> Unit,
     onPlayLevel: (level: Int) -> Unit,
+    onContinueLevel: () -> Unit,
     onOpenSettings: () -> Unit,
     clock: Clock = Clock.systemUTC(),
 ) {
@@ -64,11 +68,24 @@ internal fun HomeRoute(
             value = clock.instant()
         }
     }
-    val state = homeUiState(gameConfig, progressStore.ladderLevel, progressStore.dailySolvedDay, now)
+    // 订阅存档：从对局返回主页时（存档已落盘/已清除）按钮文案随之刷新。
+    val savedGame by savedGameStore.savedGame.collectAsState()
+    val inProgressLadderLevel = remember(savedGame) { SavedGameStore.resumableLadderLevel(savedGame) }
+    val state = homeUiState(
+        gameConfig,
+        progressStore.ladderLevel,
+        progressStore.dailySolvedDay,
+        now,
+        inProgressLadderLevel,
+    )
     HomeScreen(
         state = state,
         onPlayDaily = onPlayDaily,
-        onPlayLevel = { state.ladder?.let { onPlayLevel(it.level) } },
+        onPlayLevel = {
+            state.ladder?.let { ladder ->
+                if (ladder.hasInProgressGame) onContinueLevel() else onPlayLevel(ladder.level)
+            }
+        },
         onOpenSettings = onOpenSettings,
     )
 }
@@ -198,7 +215,9 @@ private fun LadderCard(
             Button(
                 modifier = Modifier.fillMaxWidth(),
                 uiContent = ButtonUiContent(
-                    text = stringResource(R.string.home_play),
+                    text = stringResource(
+                        if (ladder.hasInProgressGame) R.string.home_continue else R.string.home_play,
+                    ),
                     onClick = onPlay,
                 ),
                 uiConfig = ButtonConfig(variant = ButtonVariant.FILLED),
@@ -260,7 +279,7 @@ private fun HomeScreenNewPlayerPreview() {
     }
 }
 
-@Preview(showBackground = true, name = "Home · daily solved, round 2 (dark)", widthDp = 360, heightDp = 720)
+@Preview(showBackground = true, name = "Home · daily solved, level in progress (dark)", widthDp = 360, heightDp = 720)
 @Composable
 private fun HomeScreenSolvedPreview() {
     MindgameTheme(mode = AppThemeMode.DARK) {
@@ -273,6 +292,7 @@ private fun HomeScreenSolvedPreview() {
                     round = 2,
                     positionInRound = 3,
                     roundSize = 20,
+                    hasInProgressGame = true,
                 ),
             ),
             onPlayDaily = {},

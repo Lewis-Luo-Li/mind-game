@@ -158,7 +158,12 @@ data class GameProgress(
     val lifeRewardsUsed: Int = 0,
     /** 本 ViewModel 内第几局（新开/重开 +1），横幅广告按它触发重载。 */
     val gameInstance: Int = 0,
+    /** 计时器是否已开始：开局后首个落子/笔记/提示才置 true，之前不计时。 */
+    val timerStarted: Boolean = false,
 ) {
     val isRunning: Boolean get() = status == GameStatus.RUNNING
     val isFinished: Boolean get() = status == GameStatus.FINISHED
+
+    /** 计时器是否在走：RUNNING 且玩家已做过首个操作。 */
+    val isTimerTicking: Boolean get() = status == GameStatus.RUNNING && timerStarted
 }

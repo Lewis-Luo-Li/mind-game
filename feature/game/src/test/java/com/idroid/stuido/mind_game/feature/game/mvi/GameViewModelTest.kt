@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -305,6 +306,65 @@ class GameViewModelTest {
         assertEquals(4, vm.uiState.value.config.maxHints)
     }
 
+    // ---------------- 计时器 ----------------
+
+    @Test
+    fun `timer does not tick until the first move`() = runGameTest {
+        val vm = newViewModel()
+        startGame(vm)
+
+        advanceTimeBy(3_500)
+        runCurrent()
+        assertEquals(0, vm.uiState.value.progress.timerSeconds)
+        assertFalse(vm.uiState.value.progress.timerStarted)
+
+        // 选格不算首个操作。
+        vm.dispatch(GameEvent.SelectCell(firstEmpty(vm)))
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(0, vm.uiState.value.progress.timerSeconds)
+    }
+
+    @Test
+    fun `timer starts after the first note and stops while paused`() = runGameTest {
+        val vm = newViewModel()
+        startGame(vm)
+
+        vm.dispatch(GameEvent.ToggleNote(firstEmpty(vm), 1))
+        assertTrue(vm.uiState.value.progress.timerStarted)
+        advanceTimeBy(3_500)
+        runCurrent()
+        assertEquals(3, vm.uiState.value.progress.timerSeconds)
+
+        vm.dispatch(GameEvent.TogglePause)
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(3, vm.uiState.value.progress.timerSeconds)
+    }
+
+    @Test
+    fun `hint starts the timer`() = runGameTest {
+        val vm = newViewModel()
+        startGame(vm)
+        vm.dispatch(GameEvent.RequestHint)
+        assertTrue(vm.uiState.value.progress.timerStarted)
+    }
+
+    @Test
+    fun `restart resets the timer to not started`() = runGameTest {
+        val vm = newViewModel()
+        startGame(vm)
+        vm.dispatch(GameEvent.ToggleNote(firstEmpty(vm), 1))
+        vm.dispatch(GameEvent.RetrySamePuzzle)
+        assertFalse(vm.uiState.value.progress.timerStarted)
+        assertEquals(0, vm.uiState.value.progress.timerSeconds)
+    }
+
+    private fun firstEmpty(vm: GameViewModel): Int {
+        val board = vm.uiState.value.board
+        return board.values.indices.first { it !in board.givens && board.values[it] == 0 }
+    }
+
     // ---------------- 存档恢复 ----------------
 
     @Test
@@ -321,6 +381,36 @@ class GameViewModelTest {
         assertEquals(187, vm.uiState.value.progress.timerSeconds)
         // 撤销历史不落盘，恢复后从空栈开始。
         assertFalse(vm.uiState.value.canUndo)
+    }
+
+    @Test
+    fun `restored started game keeps ticking from the saved time`() = runGameTest {
+        val vm = newViewModel()
+        vm.dispatch(GameEvent.RestoreGame(savedState()))
+
+        advanceTimeBy(2_500)
+        runCurrent()
+        assertEquals(189, vm.uiState.value.progress.timerSeconds)
+    }
+
+    @Test
+    fun `restored game without a first move waits for one before ticking`() = runGameTest {
+        val vm = newViewModel()
+        val untouched = savedState().let {
+            it.copy(progress = it.progress.copy(timerSeconds = 0, timerStarted = false))
+        }
+        vm.dispatch(GameEvent.RestoreGame(untouched))
+
+        advanceTimeBy(2_500)
+        runCurrent()
+        assertEquals(0, vm.uiState.value.progress.timerSeconds)
+
+        vm.dispatch(GameEvent.InputNumber(12, 1))
+        assertTrue(vm.uiState.value.progress.timerStarted)
+        // 1Hz 节拍相位不变（t=2.5s 落子 → t=3s 首个滴答）。
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(1, vm.uiState.value.progress.timerSeconds)
     }
 
     @Test
@@ -394,6 +484,7 @@ class GameViewModelTest {
                 mistakes = 1,
                 timerSeconds = 187,
                 hintsUsed = 1,
+                timerStarted = true,
             ),
         )
     }

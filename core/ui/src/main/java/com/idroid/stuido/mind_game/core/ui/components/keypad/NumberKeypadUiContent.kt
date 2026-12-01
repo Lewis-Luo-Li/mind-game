@@ -43,7 +43,7 @@ data class NumberKeypadStyle(
     val disabledContentColor: Color,
     val badgeBackgroundColor: Color,
     val badgeContentColor: Color,
-    /** 单键边长；默认 36dp 使 9 键在 ~360dp 屏宽内不裁剪、键区高约 64dp。 */
+    /** 键高（亦为键宽上限）；屏宽不足时键宽按格宽收窄，键高保持不变。 */
     val keySize: Dp = 36.dp,
     val digitStyle: TextStyle = TextStyle.Default,
     val badgeStyle: TextStyle = TextStyle.Default,

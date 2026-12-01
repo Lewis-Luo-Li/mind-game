@@ -5,6 +5,9 @@ import com.idroid.stuido.mind_game.feature.game.GameMode
 import com.idroid.stuido.mind_game.feature.game.persistence.GameSaveCodec
 import com.idroid.stuido.mind_game.feature.game.persistence.SavedGame
 import com.idroid.stuido.mind_game.feature.game.persistence.toRestore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.time.LocalDate
 
 /**
@@ -18,6 +21,15 @@ class SavedGameStore(context: Context) {
 
     private val prefs =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _savedGame =
+        MutableStateFlow(GameSaveCodec.decode(prefs.getString(KEY_SAVED_GAME, null)))
+
+    /**
+     * 当前存档（未校验，可能已失效）：主页据此在返回时刷新「继续」按钮。
+     * 需要真正恢复时仍走 [loadResumable]。
+     */
+    val savedGame: StateFlow<SavedGame?> = _savedGame.asStateFlow()
 
     /**
      * 读出可恢复的存档；不可恢复（版本不符 / 盘面矛盾 / 已结束 / 跨期每日）
@@ -36,11 +48,13 @@ class SavedGameStore(context: Context) {
 
     fun save(saved: SavedGame) {
         prefs.edit().putString(KEY_SAVED_GAME, GameSaveCodec.encode(saved)).apply()
+        _savedGame.value = saved
     }
 
     /** 终局 / 玩家放弃 / 存档无效时清空。 */
     fun clear() {
         prefs.edit().remove(KEY_SAVED_GAME).apply()
+        _savedGame.value = null
     }
 
     companion object {
@@ -57,5 +71,9 @@ class SavedGameStore(context: Context) {
                 ?: return true
             return savedDay != currentDailyDay
         }
+
+        /** 存档是一局可续的天梯对局时返回其关卡号，否则 null（主页「继续」按钮据此显示）。 */
+        fun resumableLadderLevel(saved: SavedGame?): Int? =
+            saved?.takeIf { it.mode == GameMode.LADDER.name && it.toRestore() != null }?.level
     }
 }

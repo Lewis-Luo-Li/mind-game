@@ -100,6 +100,7 @@ object GameReducer {
         val updated = state.copy(
             board = board.copy(values = values, notes = notes),
             selection = state.selection.copy(index = index, conflicts = emptySet()),
+            progress = state.progress.copy(timerStarted = true),
         )
         return updated.recordHistory(state)
     }
@@ -109,7 +110,10 @@ object GameReducer {
         val updated = inputNumber(state, index, value)
         return updated.copy(
             selection = updated.selection.copy(index = index),
-            progress = updated.progress.copy(hintsUsed = state.progress.hintsUsed + 1),
+            progress = updated.progress.copy(
+                hintsUsed = state.progress.hintsUsed + 1,
+                timerStarted = true,
+            ),
         )
     }
 
@@ -124,6 +128,7 @@ object GameReducer {
         val next = state.copy(
             board = board.copy(notes = notes),
             selection = state.selection.copy(index = index, conflicts = emptySet()),
+            progress = state.progress.copy(timerStarted = true),
         )
         return next.recordHistory(state)
     }

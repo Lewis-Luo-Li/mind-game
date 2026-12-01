@@ -18,7 +18,7 @@ private fun previewStyle() = NumberKeypadStyle(
     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
     badgeBackgroundColor = MaterialTheme.colorScheme.primary,
     badgeContentColor = MaterialTheme.colorScheme.onPrimary,
-    keySize = 36.dp,
+    keySize = 48.dp,
     digitStyle = MaterialTheme.typography.titleMedium,
     badgeStyle = MaterialTheme.typography.labelSmall,
 )

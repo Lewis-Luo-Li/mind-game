@@ -2,7 +2,9 @@ package com.idroid.stuido.mind_game.sudoku
 
 import com.idroid.stuido.mind_game.feature.game.GameMode
 import com.idroid.stuido.mind_game.feature.game.persistence.SavedGame
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -42,6 +44,32 @@ class SavedGameStoreTest {
                 SavedGame(mode = GameMode.LADDER.name, puzzleDay = "2020-01-01"),
                 today,
             ),
+        )
+    }
+
+    @Test
+    fun `只有可恢复的天梯存档才给出继续关卡`() {
+        assertNull(SavedGameStore.resumableLadderLevel(null))
+        // 空盘面无法恢复。
+        assertNull(SavedGameStore.resumableLadderLevel(SavedGame(mode = GameMode.LADDER.name, level = 3)))
+        val ladder = resumableSave(GameMode.LADDER, level = 3)
+        assertEquals(3, SavedGameStore.resumableLadderLevel(ladder))
+        assertNull(SavedGameStore.resumableLadderLevel(resumableSave(GameMode.DAILY, level = null)))
+    }
+
+    private fun resumableSave(mode: GameMode, level: Int?): SavedGame {
+        val solution = listOf(1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1)
+        val givens = (0..11).toList()
+        return SavedGame(
+            mode = mode.name,
+            spec = "MINI",
+            level = level,
+            puzzleDay = "2026-11-10",
+            size = 4,
+            values = solution.mapIndexed { i, v -> if (i in givens) v else 0 },
+            solution = solution,
+            givens = givens,
+            status = "RUNNING",
         )
     }
 }

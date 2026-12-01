@@ -67,6 +67,14 @@ class HomeUiStateTest {
     }
 
     @Test
+    fun `ladder card offers continue only for an in-progress save of the current level`() {
+        assertFalse(homeUiState(config, 23, null, atReset).ladder!!.hasInProgressGame)
+        assertTrue(homeUiState(config, 23, null, atReset, inProgressLadderLevel = 23).ladder!!.hasInProgressGame)
+        // 存档是别的关卡（例如重玩旧关）：不冒充当前关卡的「继续」。
+        assertFalse(homeUiState(config, 23, null, atReset, inProgressLadderLevel = 22).ladder!!.hasInProgressGame)
+    }
+
+    @Test
     fun `invalid stored level is clamped to level 1`() {
         assertEquals(1, homeUiState(config, 0, null, atReset).ladder!!.level)
     }
