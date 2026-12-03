@@ -197,12 +197,14 @@ class GameViewModelTest {
 
         val remaining = vm.uiState.value.board.values.indices
             .filter { it !in original.givens && it != firstEmpty }
-        val wrong = (1..original.size).filter { it != original.solution[firstEmpty] }
-        vm.dispatch(GameEvent.InputNumber(firstEmpty, wrong[0]))
-        vm.dispatch(GameEvent.InputNumber(firstEmpty, wrong[1]))
-        val secondEmpty = remaining.first()
-        val wrongForSecond = (1..original.size).first { it != original.solution[secondEmpty] }
-        vm.dispatch(GameEvent.InputNumber(secondEmpty, wrongForSecond))
+        // 提示格已填对并锁定：三次判错落在其余空格上。
+        val secondEmpty = remaining[0]
+        val wrong = (1..original.size).filter { it != original.solution[secondEmpty] }
+        vm.dispatch(GameEvent.InputNumber(secondEmpty, wrong[0]))
+        vm.dispatch(GameEvent.InputNumber(secondEmpty, wrong[1]))
+        val thirdEmpty = remaining[1]
+        val wrongForThird = (1..original.size).first { it != original.solution[thirdEmpty] }
+        vm.dispatch(GameEvent.InputNumber(thirdEmpty, wrongForThird))
 
         assertEquals(GameStatus.FINISHED, vm.uiState.value.progress.status)
         assertEquals(1, vm.uiState.value.progress.hintsUsed)
@@ -534,7 +536,8 @@ class GameViewModelTest {
 
         val board = vm.uiState.value.board
         val index = board.values.indices.first { it !in board.givens }
-        vm.dispatch(GameEvent.InputNumber(index, board.solution[index]))
+        val wrong = (1..board.size).first { it != board.solution[index] }
+        vm.dispatch(GameEvent.InputNumber(index, wrong))
         assertTrue(vm.uiState.value.canUndo)
 
         vm.dispatch(GameEvent.Undo)
@@ -599,5 +602,56 @@ class GameViewModelTest {
         vm.dispatch(GameEvent.InputNumber(other, wrong2))
         assertEquals(GameStatus.FINISHED, vm.uiState.value.progress.status)
         assertEquals(GameOutcome.FAILED, vm.uiState.value.progress.outcome)
+    }
+
+    @Test
+    fun `correctly filled cell rejects input erase and keypad digits`() = runGameTest {
+        val vm = newViewModel()
+        startGame(vm)
+
+        val board = vm.uiState.value.board
+        val index = board.values.indices.first { it !in board.givens }
+        val answer = board.solution[index]
+        val wrong = (1..board.size).first { it != answer }
+        vm.dispatch(GameEvent.InputNumber(index, answer))
+        val locked = vm.uiState.value
+        assertEquals(index, locked.selection.index)
+
+        vm.dispatch(GameEvent.InputNumber(index, wrong))
+        assertEquals(locked, vm.uiState.value)
+        vm.dispatch(GameEvent.InputNumber(index, 0))
+        assertEquals(locked, vm.uiState.value)
+        vm.dispatch(GameEvent.Erase)
+        assertEquals(locked, vm.uiState.value)
+        vm.dispatch(GameEvent.KeypadDigit(wrong))
+        assertEquals(locked, vm.uiState.value)
+        vm.dispatch(GameEvent.ToggleNoteMode)
+        vm.dispatch(GameEvent.KeypadDigit(wrong))
+        assertEquals(answer, vm.uiState.value.board.values[index])
+        assertTrue(vm.uiState.value.board.notes[index].isNullOrEmpty())
+        assertEquals(locked.history, vm.uiState.value.history)
+        assertEquals(0, vm.uiState.value.progress.mistakes)
+    }
+
+    @Test
+    fun `undo does not revert a correctly filled cell`() = runGameTest {
+        val vm = newViewModel()
+        startGame(vm)
+
+        val board = vm.uiState.value.board
+        val empties = board.values.indices.filter { it !in board.givens }
+        val first = empties[0]
+        val second = empties[1]
+        val wrong = (1..board.size).first { it != board.solution[second] }
+        vm.dispatch(GameEvent.InputNumber(first, board.solution[first]))
+        vm.dispatch(GameEvent.InputNumber(second, wrong))
+
+        vm.dispatch(GameEvent.Undo)
+        assertEquals(0, vm.uiState.value.board.values[second])
+        assertEquals(board.solution[first], vm.uiState.value.board.values[first])
+
+        vm.dispatch(GameEvent.Undo)
+        assertEquals(board.solution[first], vm.uiState.value.board.values[first])
+        assertFalse(vm.uiState.value.canUndo)
     }
 }

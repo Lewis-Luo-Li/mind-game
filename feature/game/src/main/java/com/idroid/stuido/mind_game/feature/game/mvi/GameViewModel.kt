@@ -9,6 +9,7 @@ import com.idroid.stuido.mind_game.feature.game.GameMode
 import com.idroid.stuido.mind_game.feature.game.GameOutcome
 import com.idroid.stuido.mind_game.feature.game.GameStatus
 import com.idroid.stuido.mind_game.feature.game.reducers.GameReducer
+import com.idroid.stuido.mind_game.feature.game.reducers.isLocked
 import com.idroid.stuido.mind_game.feature.game.engine.GameFactory
 import com.idroid.stuido.mind_game.feature.game.engine.GameSeed
 import com.idroid.stuido.mind_game.feature.game.engine.HintProvider
@@ -216,6 +217,7 @@ class GameViewModel(
         val board = before.board
         val isGiven = index in board.givens
         if (isGiven) return
+        if (board.isLocked(index)) return
 
         val valueChanged = value != 0 && board.values.getOrNull(index) != value
 
@@ -238,6 +240,7 @@ class GameViewModel(
         val s = _uiState.value
         val idx = s.selection.index ?: return
         if (idx in s.board.givens) return
+        if (s.board.isLocked(idx)) return
         if (s.selection.inputMode == InputMode.NOTE) {
             _uiState.update { GameReducer.toggleNote(it, idx, digit) }
         } else {

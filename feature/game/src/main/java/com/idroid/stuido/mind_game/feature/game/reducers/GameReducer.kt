@@ -139,11 +139,27 @@ object GameReducer {
         return inputNumber(state, index, 0)
     }
 
-    /** 撤销：弹出最近一份快照，恢复盘面与选中；不回滚错误 / 计时 / 提示 / outcome。 */
+    /**
+     * 撤销：弹出最近一份快照，恢复盘面与选中；不回滚错误 / 计时 / 提示 / outcome。
+     * 已填对（锁定）的格子保留当前值，不被快照回滚。
+     */
     fun undo(state: GameUiState): GameUiState {
         val snapshot = state.history.lastOrNull() ?: return state
+        val current = state.board
+        val locked = current.values.indices.filter { current.isLocked(it) }
+        val restored = if (locked.isEmpty()) {
+            snapshot.board
+        } else {
+            val values = snapshot.board.values.toMutableList()
+            var notes = snapshot.board.notes
+            locked.forEach { i ->
+                if (i in values.indices) values[i] = current.values[i]
+                notes = notes - i
+            }
+            snapshot.board.copy(values = values, notes = notes)
+        }
         return state.copy(
-            board = snapshot.board,
+            board = restored,
             selection = snapshot.selection,
             history = state.history.dropLast(1),
         )
@@ -198,4 +214,10 @@ private fun GameUiState.recordHistory(previous: GameUiState): GameUiState =
     }
 
 private fun BoardCells.isMutable(index: Int): Boolean =
-    index in values.indices && index !in givens
+    index in values.indices && index !in givens && !isLocked(index)
+
+/** 已填对的格子视为锁定：值非 0 且与终盘一致。 */
+internal fun BoardCells.isLocked(index: Int): Boolean {
+    val value = values.getOrNull(index) ?: return false
+    return value != 0 && value == solution.getOrNull(index)
+}

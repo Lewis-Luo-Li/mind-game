@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.idroid.stuido.mind_game.feature.game.mvi.BoardCells
+import com.idroid.stuido.mind_game.feature.game.reducers.isLocked
 
 /**
  * 自适应渲染 4x4 / 6x6 / 9x9 棋盘。网格线用 Canvas 叠加到均分格子上方，任意规格规整。
@@ -68,7 +69,8 @@ fun GameBoard(
                     repeat(size) { c ->
                         val i = r * size + c
                         val value = board.values[i]
-                        val isGiven = i in board.givens
+                        // 已填对的格子已锁定，与给定格同样式，给玩家视觉反馈。
+                        val isGiven = i in board.givens || board.isLocked(i)
                         val isSelected = i == selectedIndex
 
                         val sameValueAsSelection = selectedValue != null &&
