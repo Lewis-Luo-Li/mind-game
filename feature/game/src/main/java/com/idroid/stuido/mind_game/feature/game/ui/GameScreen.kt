@@ -72,6 +72,7 @@ import com.idroid.stuido.mind_game.feature.game.mvi.InputMode
 import com.idroid.stuido.mind_game.feature.game.mvi.Selection
 import com.idroid.stuido.mind_game.feature.game.ui.components.FinishPanel
 import com.idroid.stuido.mind_game.feature.game.ui.components.PauseScrim
+import com.idroid.stuido.mind_game.feature.game.reducers.isLocked
 
 @Composable
 private fun describeTitle(state: GameUiState): String {
@@ -306,6 +307,10 @@ fun GameScreen(
                     }
                 }
 
+                // 给定格与已填对（锁定）的格子不可编辑：擦除键与数字键随之禁用。
+                val selectionEditable = state.selection.index?.let {
+                    it !in state.board.givens && !state.board.isLocked(it)
+                } ?: false
                 // 提示用尽且仍可领奖励时，Hint 钮切为「看广告得提示」入口（+N 角标，无位移）。
                 val hintAdAvailable = state.hintsLeft == 0 &&
                     state.hintRewardAvailable && onHintAd != null
@@ -320,7 +325,7 @@ fun GameScreen(
                         GameToolBar(
                             canUndo = state.canUndo && state.progress.isRunning,
                             noteMode = state.selection.inputMode == InputMode.NOTE,
-                            canErase = state.selection.index?.let { it !in state.board.givens } ?: false,
+                            canErase = selectionEditable,
                             hintBadge = if (hintAdAvailable) {
                                 "+${state.config.rewards.extraHint.amount}"
                             } else {
@@ -364,7 +369,7 @@ fun GameScreen(
                                 onDigit = { dispatch(GameEvent.KeypadDigit(it)) },
                             ),
                             uiConfig = NumberKeypadConfig(
-                                enabled = state.selection.index?.let { it !in state.board.givens } ?: false,
+                                enabled = selectionEditable,
                             ),
                             uiStyle = keypadStyle,
                             modifier = Modifier.fillMaxWidth(),
