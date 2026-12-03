@@ -416,7 +416,7 @@ class GameReducerTest {
     fun `undo 连续弹出按后进先出`() {
         var s = startedState()
         s = GameReducer.inputNumber(s, 12, 2)
-        s = GameReducer.inputNumber(s, 13, 3)
+        s = GameReducer.inputNumber(s, 13, 1)
         s = GameReducer.undo(s)
         assertEquals(0, s.board.values[13])
         assertEquals(2, s.board.values[12])
@@ -430,10 +430,45 @@ class GameReducerTest {
         var s = GameReducer.useHint(startedState(), 12, solution[12])
         s = s.copy(progress = s.progress.copy(mistakes = 2, timerSeconds = 99))
         val undone = GameReducer.undo(s)
-        assertEquals(0, undone.board.values[12])
+        // 提示填入的是正确值：已锁定，撤销不回滚。
+        assertEquals(solution[12], undone.board.values[12])
         assertEquals(2, undone.progress.mistakes)
         assertEquals(99, undone.progress.timerSeconds)
         assertEquals(1, undone.progress.hintsUsed)
+    }
+
+    // 锁定（已填对）
+    @Test
+    fun `填对的格子不可改写擦除或加笔记`() {
+        val s = GameReducer.inputNumber(startedState(), 12, solution[12])
+        assertEquals(s, GameReducer.inputNumber(s, 12, 1))
+        assertEquals(s, GameReducer.erase(s, 12))
+        assertEquals(s, GameReducer.toggleNote(s, 12, 1))
+        assertEquals(s, GameReducer.useHint(s, 12, solution[12]))
+    }
+
+    @Test
+    fun `填错的格子仍可改写与擦除`() {
+        var s = GameReducer.inputNumber(startedState(), 12, 2)
+        s = GameReducer.inputNumber(s, 12, 1)
+        assertEquals(1, s.board.values[12])
+        assertEquals(0, GameReducer.erase(s, 12).board.values[12])
+    }
+
+    @Test
+    fun `undo 不回滚已锁定的格子但恢复其他格`() {
+        var s = startedState()
+        s = GameReducer.inputNumber(s, 13, 1)
+        s = GameReducer.toggleNote(s, 12, 2)
+        s = GameReducer.inputNumber(s, 12, solution[12])
+        s = GameReducer.undo(s)
+        assertEquals(solution[12], s.board.values[12])
+        assertTrue(s.board.notes[12].isNullOrEmpty())
+        s = GameReducer.undo(s)
+        s = GameReducer.undo(s)
+        assertEquals(solution[12], s.board.values[12])
+        assertEquals(0, s.board.values[13])
+        assertFalse(s.canUndo)
     }
 
     @Test
