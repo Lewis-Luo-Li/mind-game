@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,13 +56,12 @@ fun CellView(
         else -> Color.Transparent
     }
 
-    val numberColor = when {
-        visual.isConflict -> colorScheme.onErrorContainer
-        isGiven -> colorScheme.onSurface
-        value != 0 -> colorScheme.primary
-        else -> colorScheme.onSurfaceVariant
-    }
-    val fontWeight = if (isGiven) FontWeight.Bold else FontWeight.SemiBold
+    val digitStyle = cellDigitStyle(
+        value = value,
+        isGiven = isGiven,
+        isConflict = visual.isConflict,
+        colorScheme = colorScheme,
+    )
 
     Box(
         modifier = modifier
@@ -73,8 +73,8 @@ fun CellView(
         if (value != 0) {
             Text(
                 text = value.toString(),
-                color = numberColor,
-                fontWeight = fontWeight,
+                color = digitStyle.color,
+                fontWeight = digitStyle.fontWeight,
                 fontSize = digitFontSize,
                 textAlign = TextAlign.Center,
             )
@@ -82,6 +82,27 @@ fun CellView(
             NotesGrid(notes = notes, maxDigit = size, noteFontSize = noteFontSize)
         }
     }
+}
+
+internal data class CellDigitStyle(
+    val color: Color,
+    val fontWeight: FontWeight,
+)
+
+internal fun cellDigitStyle(
+    value: Int,
+    isGiven: Boolean,
+    isConflict: Boolean,
+    colorScheme: ColorScheme,
+): CellDigitStyle {
+    val color = when {
+        isConflict -> colorScheme.onErrorContainer
+        isGiven -> colorScheme.onSurface
+        value != 0 -> colorScheme.primary
+        else -> colorScheme.onSurfaceVariant
+    }
+    val fontWeight = if (isGiven) FontWeight.Bold else FontWeight.SemiBold
+    return CellDigitStyle(color = color, fontWeight = fontWeight)
 }
 
 /**

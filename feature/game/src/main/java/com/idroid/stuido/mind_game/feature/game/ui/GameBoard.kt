@@ -68,7 +68,7 @@ fun GameBoard(
                     repeat(size) { c ->
                         val i = r * size + c
                         val value = board.values[i]
-                        val isGiven = i in board.givens
+                        val isGiven = board.isGivenCell(i)
                         val isSelected = i == selectedIndex
 
                         val sameValueAsSelection = selectedValue != null &&
@@ -103,6 +103,9 @@ fun GameBoard(
         GridLinesOverlay(size = size, boxWidth = boxWidth, boxHeight = boxHeight)
     }
 }
+
+/** 只有开局给定格按给定样式渲染；玩家填对（已锁定）的格仍保持玩家输入色。 */
+internal fun BoardCells.isGivenCell(index: Int): Boolean = index in givens
 
 
 @Composable
