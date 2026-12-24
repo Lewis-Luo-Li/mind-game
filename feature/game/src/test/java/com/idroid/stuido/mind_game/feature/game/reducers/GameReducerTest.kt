@@ -178,6 +178,7 @@ class GameReducerTest {
         val state = startedState()
         val hinted = GameReducer.useHint(state, 12, solution[12])
         assertEquals(solution[12], hinted.board.values[12])
+        assertFalse(12 in hinted.board.givens)
         assertEquals(1, hinted.progress.hintsUsed)
         assertEquals(state.progress.mistakes, hinted.progress.mistakes)
         assertEquals(12, hinted.selection.index)
@@ -441,6 +442,7 @@ class GameReducerTest {
     @Test
     fun `填对的格子不可改写擦除或加笔记`() {
         val s = GameReducer.inputNumber(startedState(), 12, solution[12])
+        assertFalse(12 in s.board.givens)
         assertEquals(s, GameReducer.inputNumber(s, 12, 1))
         assertEquals(s, GameReducer.erase(s, 12))
         assertEquals(s, GameReducer.toggleNote(s, 12, 1))
