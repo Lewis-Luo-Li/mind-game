@@ -114,15 +114,21 @@ private fun DailySection.validated(
     )
 }
 
-/** 规格须在 holes 表中（配置值 → 默认值 → 表中最大规格）；cycle 只保留该规格可用的难度（去重保序）。 */
+/** 规格须在 holes 表中（配置值 → 默认值 → 表中最大规格）；cycle 条目支持 "difficulty" 或 "spec:difficulty"，只保留在对应规格 holes 中可用的组合（去重保序）。 */
 private fun LadderSection.validated(
     default: LadderSection,
     holes: Map<String, Map<String, Int>>,
 ): LadderSection {
     val validSpec = listOf(spec, default.spec).firstOrNull { holes.containsKey(it) } ?: fallbackSpec(holes)
+    val defaultBoardSpec = requireNotNull(validSpec.toBoardSpecOrNull())
     val specDifficulties = holes.getValue(validSpec).keys
-    val validCycle = cycle.distinct()
-        .filter { it.toDifficultyOrNull() != null && it in specDifficulties }
+    val validCycle = cycle
+        .mapNotNull { entry -> entry.parseCycleEntryOrNull(defaultBoardSpec)?.let { entry to it } }
+        .filter { (_, pair) ->
+            holes[pair.first.name.lowercase()]?.containsKey(pair.second.name.lowercase()) == true
+        }
+        .distinctBy { (_, pair) -> pair }
+        .map { (entry, _) -> entry }
         .ifEmpty { default.cycle.filter { it in specDifficulties } }
         .ifEmpty { Difficulty.entries.map { it.name.lowercase() }.filter { it in specDifficulties } }
     return copy(

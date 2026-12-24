@@ -103,7 +103,7 @@ data class DailySection(
 }
 
 /**
- * 天梯（Level N）：一轮 = [cycle] 中每档难度各 [levelsPerTier] 关；
+ * 天梯（Level N）：一轮 = [cycle] 中每项（"difficulty" 或 "spec:difficulty"）各 [levelsPerTier] 关；
  * 第 [shuffleFromRound] 轮起每轮内顺序确定性打乱，Expert 连续不超过 [maxConsecutiveExpert] 关。
  * [holesStepPerRound]：每多一轮，各档挖空数增加的格数（0 = 每轮难度相同）。
  */
@@ -124,8 +124,17 @@ data class LadderSection(
     val holesStepPerRound: Int = 0,
 ) {
     fun boardSpec(): BoardSpec = spec.toBoardSpecOrNull() ?: BoardSpec.CLASSIC
+
+    fun cycleEntries(): List<Pair<BoardSpec, Difficulty>> {
+        val defaultSpec = boardSpec()
+        return cycle
+            .mapNotNull { it.parseCycleEntryOrNull(defaultSpec) }
+            .distinct()
+            .ifEmpty { Difficulty.entries.map { defaultSpec to it } }
+    }
+
     fun cycleDifficulties(): List<Difficulty> =
-        cycle.mapNotNull { it.toDifficultyOrNull() }.distinct().ifEmpty { Difficulty.entries }
+        cycleEntries().map { it.second }.distinct()
 }
 
 const val DEFAULT_DAILY_TIMEZONE = "Australia/Sydney"
@@ -136,6 +145,17 @@ internal fun String.toBoardSpecOrNull(): BoardSpec? =
 
 internal fun String.toDifficultyOrNull(): Difficulty? =
     Difficulty.entries.firstOrNull { it.name.lowercase() == this }
+
+internal fun String.parseCycleEntryOrNull(defaultSpec: BoardSpec): Pair<BoardSpec, Difficulty>? {
+    val colon = indexOf(':')
+    if (colon < 0) {
+        val difficulty = toDifficultyOrNull() ?: return null
+        return defaultSpec to difficulty
+    }
+    val spec = substring(0, colon).toBoardSpecOrNull() ?: return null
+    val difficulty = substring(colon + 1).toDifficultyOrNull() ?: return null
+    return spec to difficulty
+}
 
 @Serializable
 data class RewardsSection(
