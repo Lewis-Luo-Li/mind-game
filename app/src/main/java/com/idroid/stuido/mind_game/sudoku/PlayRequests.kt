@@ -25,18 +25,19 @@ internal fun dailyPlayRequest(id: Long, config: GameRemoteConfig, now: Instant):
     )
 }
 
-/** 天梯第 [level] 关开局请求：难度与种子由 [LadderPlan] 确定，所有玩家一致。 */
+/** 天梯第 [level] 关开局请求：规格、难度与种子由 [LadderPlan] 确定，所有玩家一致。 */
 internal fun ladderPlayRequest(id: Long, config: GameRemoteConfig, level: Int): PlayRequest {
     val plan = LadderPlan(config.sudoku.ladder)
+    val spec = plan.specFor(level)
     val difficulty = plan.difficultyFor(level)
     val holes = plan.holesFor(level, config.toDifficultyConfig())
     return PlayRequest(
         id = id,
         mode = GameMode.LADDER,
-        spec = plan.spec,
+        spec = spec,
         difficulty = difficulty,
         seed = plan.seedFor(level),
-        rules = config.rulesFor("ladder", plan.spec, difficulty),
+        rules = config.rulesFor("ladder", spec, difficulty),
         level = level,
         holes = holes,
     )

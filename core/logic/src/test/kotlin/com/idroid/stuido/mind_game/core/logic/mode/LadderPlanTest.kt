@@ -36,12 +36,14 @@ class LadderPlanTest {
     fun `shuffled rounds keep five of each tier and respect the expert rules`() {
         for (round in 2..500) {
             val order = plan.roundOrder(round)
-            Difficulty.entries.forEach { tier -> assertEquals(5, order.count { it == tier }) }
-            assertNotEquals(EXPERT, order.first())
-            assertNotEquals(EXPERT, order.last())
+            Difficulty.entries.forEach { tier ->
+                assertEquals(5, order.count { it == BoardSpec.CLASSIC to tier })
+            }
+            assertNotEquals(EXPERT, order.first().second)
+            assertNotEquals(EXPERT, order.last().second)
             var run = 0
-            order.forEach {
-                run = if (it == EXPERT) run + 1 else 0
+            order.forEach { (_, difficulty) ->
+                run = if (difficulty == EXPERT) run + 1 else 0
                 assertTrue("round $round has an expert run > 2: $order", run <= 2)
             }
         }
@@ -93,9 +95,9 @@ class LadderPlanTest {
         for (round in 2..200) {
             for ((plan, maxRun) in listOf(tight to 2, singles to 1)) {
                 val order = plan.roundOrder(round)
-                assertNotEquals(EXPERT, order.first())
-                assertNotEquals(EXPERT, order.last())
-                assertTrue(order.windowed(maxRun + 1).none { w -> w.all { it == EXPERT } })
+                assertNotEquals(EXPERT, order.first().second)
+                assertNotEquals(EXPERT, order.last().second)
+                assertTrue(order.windowed(maxRun + 1).none { w -> w.all { it.second == EXPERT } })
             }
         }
     }
@@ -103,9 +105,104 @@ class LadderPlanTest {
     @Test
     fun `infeasible shuffle keeps the round ordered`() {
         val infeasible = LadderPlan(LadderSection(cycle = listOf("easy", "expert"), levelsPerTier = 1))
-        assertEquals(listOf(EASY, EXPERT), infeasible.roundOrder(5))
+        assertEquals(
+            listOf(BoardSpec.CLASSIC to EASY, BoardSpec.CLASSIC to EXPERT),
+            infeasible.roundOrder(5),
+        )
         val allExpert = LadderPlan(LadderSection(cycle = listOf("expert")))
-        assertEquals(List(5) { EXPERT }, allExpert.roundOrder(3))
+        assertEquals(List(5) { BoardSpec.CLASSIC to EXPERT }, allExpert.roundOrder(3))
+    }
+
+    @Test
+    fun `mixed spec cycle resolves per-level spec, difficulty, and per-spec hole caps`() {
+        val mixed = LadderPlan(
+            LadderSection(
+                spec = "classic",
+                cycle = listOf(
+                    "mini:easy",
+                    "mini:medium",
+                    "medium:easy",
+                    "medium:medium",
+                    "classic:easy",
+                    "classic:medium",
+                    "hard",
+                ),
+                levelsPerTier = 2,
+                shuffleFromRound = 2,
+                holesStepPerRound = 10,
+            ),
+        )
+        val config = DifficultyConfig.default()
+
+        assertEquals(BoardSpec.CLASSIC, mixed.spec)
+        assertEquals(14, mixed.roundSize)
+        assertEquals(
+            listOf(
+                BoardSpec.MINI to EASY,
+                BoardSpec.MINI to EASY,
+                BoardSpec.MINI to MEDIUM,
+                BoardSpec.MINI to MEDIUM,
+                BoardSpec.MEDIUM to EASY,
+                BoardSpec.MEDIUM to EASY,
+                BoardSpec.MEDIUM to MEDIUM,
+                BoardSpec.MEDIUM to MEDIUM,
+                BoardSpec.CLASSIC to EASY,
+                BoardSpec.CLASSIC to EASY,
+                BoardSpec.CLASSIC to MEDIUM,
+                BoardSpec.CLASSIC to MEDIUM,
+                BoardSpec.CLASSIC to HARD,
+                BoardSpec.CLASSIC to HARD,
+            ),
+            (1..14).map { mixed.specFor(it) to mixed.difficultyFor(it) },
+        )
+
+        // Round 1 base holes match each level's own spec
+        assertEquals(3, mixed.holesFor(1, config))
+        assertEquals(10, mixed.holesFor(5, config))
+        assertEquals(36, mixed.holesFor(9, config))
+        assertEquals(48, mixed.holesFor(13, config))
+
+        // Round 2 (+10 holes) caps each spec at its own hardest configured tier (mini=6, medium=20, classic=55)
+        for (level in 15..28) {
+            val spec = mixed.specFor(level)
+            val holes = mixed.holesFor(level, config)!!
+            val expectedCap = when (spec) {
+                BoardSpec.MINI -> 6
+                BoardSpec.MEDIUM -> 20
+                BoardSpec.CLASSIC -> 55
+            }
+            val base = config.holeCount(spec, mixed.difficultyFor(level))!!
+            assertEquals(minOf(base + 10, expectedCap), holes)
+        }
+    }
+
+    @Test
+    fun `shuffled mixed spec rounds preserve pairs and expert-gap constraints`() {
+        val section = LadderSection(
+            cycle = listOf("mini:easy", "medium:hard", "medium:expert", "classic:medium", "classic:expert"),
+            levelsPerTier = 3,
+            shuffleFromRound = 2,
+            maxConsecutiveExpert = 2,
+        )
+        val mixed = LadderPlan(section)
+        val expectedEntries = section.cycleEntries()
+
+        assertEquals(mixed.roundOrder(9), LadderPlan(section).roundOrder(9))
+
+        for (round in 2..300) {
+            val order = mixed.roundOrder(round)
+            assertEquals(15, order.size)
+            expectedEntries.forEach { entry ->
+                assertEquals(3, order.count { it == entry })
+            }
+            assertNotEquals(EXPERT, order.first().second)
+            assertNotEquals(EXPERT, order.last().second)
+            var run = 0
+            order.forEach { (_, difficulty) ->
+                run = if (difficulty == EXPERT) run + 1 else 0
+                assertTrue("round $round has an expert run > 2: $order", run <= 2)
+            }
+        }
     }
 
     @Test(expected = IllegalArgumentException::class)

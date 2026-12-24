@@ -22,8 +22,8 @@ class LadderPlan(private val ladder: LadderSection) {
 
     val spec: BoardSpec = ladder.boardSpec()
 
-    private val orderedRound: List<Difficulty> =
-        ladder.cycleDifficulties().flatMap { tier -> List(ladder.levelsPerTier) { tier } }
+    private val orderedRound: List<Pair<BoardSpec, Difficulty>> =
+        ladder.cycleEntries().flatMap { entry -> List(ladder.levelsPerTier) { entry } }
 
     val roundSize: Int = orderedRound.size
 
@@ -39,7 +39,11 @@ class LadderPlan(private val ladder: LadderSection) {
         return (level - 1) % roundSize + 1
     }
 
-    fun difficultyFor(level: Int): Difficulty =
+    fun specFor(level: Int): BoardSpec = entryFor(level).first
+
+    fun difficultyFor(level: Int): Difficulty = entryFor(level).second
+
+    private fun entryFor(level: Int): Pair<BoardSpec, Difficulty> =
         roundOrder(roundOf(level))[positionInRound(level) - 1]
 
     fun seedFor(level: Int): Long {
@@ -49,38 +53,40 @@ class LadderPlan(private val ladder: LadderSection) {
 
     /** 该关挖空数：基础挖空 + 每轮递增量，封顶于唯一解最少提示数；规格/难度不可用时为 null。 */
     fun holesFor(level: Int, difficultyConfig: DifficultyConfig): Int? {
-        val base = difficultyConfig.holeCount(spec, difficultyFor(level)) ?: return null
+        val (levelSpec, levelDifficulty) = entryFor(level)
+        val base = difficultyConfig.holeCount(levelSpec, levelDifficulty) ?: return null
         val extra = ladder.holesStepPerRound.toLong() * (roundOf(level) - 1)
         // 上限取该规格配置中最难档的挖空数：更稀疏的盘面贪心挖空几乎生成不出来。
-        val cap = minOf(maxHoles(spec), difficultyConfig.holes[spec].orEmpty().values.maxOrNull() ?: base)
+        val cap = minOf(maxHoles(levelSpec), difficultyConfig.holes[levelSpec].orEmpty().values.maxOrNull() ?: base)
         return (base + extra).coerceAtMost(cap.toLong()).toInt()
     }
 
     /**
-     * 第 [round] 轮的难度序列（长度 [roundSize]）。打乱轮：非 Expert 关随机排列，
+     * 第 [round] 轮的（规格, 难度）序列（长度 [roundSize]）。打乱轮：非 Expert 关随机排列，
      * 再把 Expert 随机分进相邻非 Expert 之间的空隙（每个空隙至多 maxConsecutiveExpert 个），
      * 因而首尾一定不是 Expert。约束无法满足时（如 Expert 太多）该轮保持顺序。
      */
-    fun roundOrder(round: Int): List<Difficulty> {
+    fun roundOrder(round: Int): List<Pair<BoardSpec, Difficulty>> {
         require(round >= 1) { "round must be >= 1" }
         if (round < ladder.shuffleFromRound || !shuffleFeasible) return orderedRound
 
         val random = SplitMix64(SplitMix64.mix(SHUFFLE_SEED_TAG xor SplitMix64.mix(round.toLong())) + ladder.seedSalt)
-        val others = orderedRound.filter { it != Difficulty.EXPERT }.shuffled(random)
+        val others = orderedRound.filter { it.second != Difficulty.EXPERT }.shuffled(random)
         val expertsPerGap = IntArray(others.size - 1)
         repeat(expertCount) {
             val open = expertsPerGap.indices.filter { expertsPerGap[it] < ladder.maxConsecutiveExpert }
             expertsPerGap[open[random.nextInt(open.size)]]++
         }
+        val experts = orderedRound.filter { it.second == Difficulty.EXPERT }.shuffled(random).iterator()
         return buildList {
-            others.forEachIndexed { index, difficulty ->
-                add(difficulty)
-                if (index < expertsPerGap.size) repeat(expertsPerGap[index]) { add(Difficulty.EXPERT) }
+            others.forEachIndexed { index, entry ->
+                add(entry)
+                if (index < expertsPerGap.size) repeat(expertsPerGap[index]) { add(experts.next()) }
             }
         }
     }
 
-    private val expertCount = orderedRound.count { it == Difficulty.EXPERT }
+    private val expertCount = orderedRound.count { it.second == Difficulty.EXPERT }
 
     private val shuffleFeasible: Boolean = run {
         val gaps = roundSize - expertCount - 1

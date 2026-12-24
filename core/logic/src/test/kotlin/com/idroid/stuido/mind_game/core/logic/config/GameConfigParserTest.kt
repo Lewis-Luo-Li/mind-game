@@ -253,6 +253,53 @@ class GameConfigParserTest {
     }
 
     @Test
+    fun `ladder cycle parses mixed spec-difficulty pairs and drops invalid entries`() {
+        val config = parse(
+            """
+            {"sudoku":{"ladder":{
+              "spec":"classic",
+              "cycle":[
+                "mini:easy","mini:expert","medium:medium","classic:easy","easy",
+                "huge:easy","mini:insane","mini:",":easy","mini:easy:extra","hard"
+              ]
+            }}}
+            """.trimIndent(),
+        )
+
+        assertEquals(
+            listOf("mini:easy", "medium:medium", "classic:easy", "hard"),
+            config.sudoku.ladder.cycle,
+        )
+        assertEquals(
+            listOf(
+                BoardSpec.MINI to Difficulty.EASY,
+                BoardSpec.MEDIUM to Difficulty.MEDIUM,
+                BoardSpec.CLASSIC to Difficulty.EASY,
+                BoardSpec.CLASSIC to Difficulty.HARD,
+            ),
+            config.sudoku.ladder.cycleEntries(),
+        )
+    }
+
+    @Test
+    fun `ladder cycle with only invalid spec-difficulty entries falls back to default for valid spec`() {
+        val config = parse(
+            """{"sudoku":{"ladder":{"spec":"mini","cycle":["mini:expert","huge:easy"]}}}""",
+        )
+
+        assertEquals("mini", config.sudoku.ladder.spec)
+        assertEquals(listOf("easy", "medium", "hard"), config.sudoku.ladder.cycle)
+        assertEquals(
+            listOf(
+                BoardSpec.MINI to Difficulty.EASY,
+                BoardSpec.MINI to Difficulty.MEDIUM,
+                BoardSpec.MINI to Difficulty.HARD,
+            ),
+            config.sudoku.ladder.cycleEntries(),
+        )
+    }
+
+    @Test
     fun `daily and ladder fall back to boards that exist in holes`() {
         val config = parse("""{"sudoku":{"generator":{"holes":{"mini":{"easy":3,"medium":4}}}}}""")
 
