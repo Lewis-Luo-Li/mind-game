@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "566321777818",
+    "project_id": "mind-game-179bc",
+    "storage_bucket": "mind-game-179bc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:566321777818:android:9e29a2290523f72fbaa323",
+        "android_client_info": {
+          "package_name": "com.idroid.stuido.mind_game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATmAkydfbt0ALpssGmhlCJanDlx-HuScw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
