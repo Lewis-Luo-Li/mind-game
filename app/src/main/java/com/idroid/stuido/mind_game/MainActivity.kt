@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.google.android.gms.ads.MobileAds
+import com.idroid.stuido.mind_game.analytics.tagAnalyticsBuildType
 import com.idroid.stuido.mind_game.config.GameConfigRepository
 import com.idroid.stuido.mind_game.sudoku.MindgameRoot
 import com.idroid.stuido.mind_game.sudoku.MindGameApp
@@ -12,6 +13,7 @@ import com.idroid.stuido.mind_game.sudoku.MindGameApp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tagAnalyticsBuildType(this)
         enableEdgeToEdge()
         // 广告总开关：仅 ads.enabled=true 时初始化 SDK（GameRemoteConfig 默认关闭）。
         if (GameConfigRepository.fromAssets(this).config.ads.enabled) {

@@ -14,10 +14,11 @@ import com.idroid.stuido.mind_game.feature.game.analytics.AnalyticsTracker
 import com.idroid.stuido.mind_game.feature.game.analytics.PlaySource
 import java.time.LocalDate
 
-/** [AnalyticsTracker] 的 Firebase 实现；每个事件都附带 app_version 与 ads_enabled。 */
+/** [AnalyticsTracker] 的 Firebase 实现；每个事件都附带 app_version、build_type 与 ads_enabled。 */
 class FirebaseAnalyticsTracker internal constructor(
     private val adsEnabled: Boolean,
     private val appVersion: String,
+    private val buildType: String,
     private val sendEvent: (name: String, params: Map<String, Any>) -> Unit,
     private val sendUserProperty: (name: String, value: String?) -> Unit,
 ) : AnalyticsTracker {
@@ -25,6 +26,7 @@ class FirebaseAnalyticsTracker internal constructor(
     private constructor(firebase: FirebaseAnalytics, config: GameRemoteConfig) : this(
         adsEnabled = config.ads.enabled,
         appVersion = BuildConfig.VERSION_NAME,
+        buildType = BuildConfig.BUILD_TYPE,
         sendEvent = { name, params -> firebase.logEvent(name, params.toBundle()) },
         sendUserProperty = firebase::setUserProperty,
     )
@@ -144,11 +146,25 @@ class FirebaseAnalyticsTracker internal constructor(
     private fun log(name: String, vararg params: Pair<String, Any?>) {
         val merged = buildMap {
             put("app_version", appVersion)
+            put(BUILD_TYPE, buildType)
             put("ads_enabled", adsEnabled.toParam())
             params.forEach { (key, value) -> value?.let { put(key, it.toParam()) } }
         }
         sendEvent(name, merged)
     }
+}
+
+private const val BUILD_TYPE = "build_type"
+
+/**
+ * 给 SDK 自动采集的事件（session_start、screen_view 等，不经过 log()）也打上构建类型。
+ * 在 onCreate 里尽早调用，screen_view 才能带上。全新安装首次启动的 first_open / session_start
+ * 发得更早，仍不带此参数，只能靠 versionName 的 -debug 后缀区分。
+ */
+fun tagAnalyticsBuildType(context: Context) {
+    val firebase = FirebaseAnalytics.getInstance(context.applicationContext)
+    firebase.setDefaultEventParameters(Bundle().apply { putString(BUILD_TYPE, BuildConfig.BUILD_TYPE) })
+    firebase.setUserProperty(BUILD_TYPE, BuildConfig.BUILD_TYPE)
 }
 
 /** Firebase 参数只支持 String / Long / Double：布尔转 0/1，枚举转小写名。 */

@@ -56,7 +56,7 @@ private const val FINISH_CALLBACK_DELAY_MS = 1_200L
  *                       首次到达终局（激励复活后再次终局时为 false）——频控局数
  *                       只在首次时计入，避免一局复活多次被算作多局。
  * @param analytics  埋点上报；默认 NOOP，预览/测试无需接线。
- * @param gameId     埋点用的对局 id（宿主的 PlayRequest.id）。
+ * @param gameId     埋点用的对局 id（宿主的 PlayRequest.analyticsId）。
  * @param puzzleDay  每日挑战所属期，仅用于埋点。
  */
 @Composable

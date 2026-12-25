@@ -13,6 +13,7 @@ class FirebaseAnalyticsTrackerTest {
     private val tracker = FirebaseAnalyticsTracker(
         adsEnabled = true,
         appVersion = "1.0-debug",
+        buildType = "debug",
         sendEvent = { name, params -> events += name to params },
         sendUserProperty = { _, _ -> },
     )
@@ -32,6 +33,7 @@ class FirebaseAnalyticsTrackerTest {
         assertEquals(
             "game_started" to mapOf<String, Any>(
                 "app_version" to "1.0-debug",
+                "build_type" to "debug",
                 "ads_enabled" to 1L,
                 "game_id" to 3L,
                 "mode" to "ladder",

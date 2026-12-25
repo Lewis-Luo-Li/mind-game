@@ -116,7 +116,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
     //  - 冷启动时由存档还原，于是「上次没打完」会自动续上；
     //  - 退出到主菜单置空，此时即使存档还在也不会擅自进入对局。
     var encodedPlayRequest by rememberSaveable {
-        val resume = resumableGame?.toResumePlayRequest()
+        val resume = resumableGame?.toResumePlayRequest()?.withAnalyticsId()
         // 恢复的 id 来自上一个进程的计数器，必须先占位，否则新局的 id 会撞上它，
         // 让 viewModel(key) 复用那个还在进行中的旧 VM（玩家点了新局却回到旧局）。
         resume?.let { reserveSessionId(it.id) }
@@ -130,7 +130,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
 
     fun startPlay(request: PlayRequest, source: PlaySource) {
         analytics.modeSelected(request.mode, request.level, request.puzzleDay, source)
-        encodedPlayRequest = request.encode()
+        encodedPlayRequest = request.withAnalyticsId().encode()
     }
 
     // 自动续局：从存档进来时把 Sudoku 详情页垫在下面，退出对局回到它而不是游戏列表。
@@ -201,7 +201,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
             },
             restore = restoreState,
             onPersist = { state ->
-                savedGameStore.save(state.toSavedGame(req.id, req.puzzleDay?.toString()))
+                savedGameStore.save(state.toSavedGame(req.id, req.puzzleDay?.toString(), req.analyticsId))
             },
             onNextLevel = req.level?.let { level ->
                 { startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level + 1), PlaySource.LADDER) }
@@ -210,7 +210,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 DailySchedule.from(gameConfig.sudoku.daily).windowStart(day.plusDays(1))
             },
             analytics = analytics,
-            gameId = req.id,
+            gameId = req.analyticsId,
             puzzleDay = req.puzzleDay,
         )
         // 对局中打开设置：以覆盖页渲染在游玩屏之上，GameScreenRoute 仍在组合中，
