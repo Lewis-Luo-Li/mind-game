@@ -5,6 +5,7 @@ import com.idroid.stuido.mind_game.core.logic.config.Difficulty
 import com.idroid.stuido.mind_game.core.logic.config.DifficultyConfig
 import com.idroid.stuido.mind_game.core.logic.generator.SudokuGenerator
 import com.idroid.stuido.mind_game.feature.game.GameMode
+import kotlin.time.measureTimedValue
 
 /**
  * 对局工厂：把 `core:logic` 的生成能力封装成 UI 层友好的"开局素材工厂"。
@@ -18,6 +19,8 @@ import com.idroid.stuido.mind_game.feature.game.GameMode
 class GameFactory(
     private val generator: SudokuGenerator = SudokuGenerator(),
     private val difficultyConfig: DifficultyConfig = DifficultyConfig.default(),
+    /** 生成成功后回调耗时（毫秒），在生成线程上执行。 */
+    private val onGenerated: (spec: BoardSpec, difficulty: Difficulty, genTimeMs: Long) -> Unit = { _, _, _ -> },
 ) {
 
     /**
@@ -45,13 +48,16 @@ class GameFactory(
             GameMode.FREE -> seed // 自由模式可带或不带种子（带则一致性，不带则随机）
         }
 
-        val boardConfig = generator.generate(
-            size = spec.size,
-            boxWidth = spec.boxWidth,
-            boxHeight = spec.boxHeight,
-            holes = holes,
-            seed = effectiveSeed,
-        )
+        val (boardConfig, elapsed) = measureTimedValue {
+            generator.generate(
+                size = spec.size,
+                boxWidth = spec.boxWidth,
+                boxHeight = spec.boxHeight,
+                holes = holes,
+                seed = effectiveSeed,
+            )
+        }
+        onGenerated(spec, difficulty, elapsed.inWholeMilliseconds)
         return GameSeed.from(boardConfig)
     }
 }

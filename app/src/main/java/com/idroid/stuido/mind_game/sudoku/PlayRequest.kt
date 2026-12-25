@@ -7,6 +7,7 @@ import com.idroid.stuido.mind_game.feature.game.GameMode
 import com.idroid.stuido.mind_game.feature.game.persistence.SavedGame
 import com.idroid.stuido.mind_game.feature.game.persistence.toRestore
 import java.time.LocalDate
+import kotlin.random.Random
 
 /**
  * 一次"开始游玩"的完整请求，由主菜单产出、交由 GameRoute 开局。
@@ -27,7 +28,16 @@ data class PlayRequest(
     val level: Int? = null,
     /** 覆盖该规格/难度的挖空数（天梯 holes_step_per_round 逐轮加难）。 */
     val holes: Int? = null,
+    /** 埋点用的随机对局 id，随存档保留，「继续」后不变；0 表示尚未分配。 */
+    val analyticsId: Long = 0L,
 )
+
+/** 2^53：在以双精度处理数字的分析工具里也不丢精度。 */
+private const val ANALYTICS_ID_BOUND = 1L shl 53
+
+/** 尚无埋点 id 时分配一个；已有（续局）则原样保留。与 [PlayRequest.id] 不同，它跨进程也不会重复。 */
+internal fun PlayRequest.withAnalyticsId(): PlayRequest =
+    if (analyticsId != 0L) this else copy(analyticsId = Random.nextLong(1L, ANALYTICS_ID_BOUND))
 
 /** 字段分隔符。只用于内部编解码，不出现在任何玩家可见文本里。 */
 private const val PLAY_REQUEST_SEP = "|"
@@ -44,6 +54,7 @@ internal fun PlayRequest.encode(): String = listOf(
     puzzleDay?.toString() ?: "",
     level?.toString() ?: "",
     holes?.toString() ?: "",
+    analyticsId.toString(),
 ).joinToString(PLAY_REQUEST_SEP)
 
 /** [encode] 的逆过程；空串或损坏内容返回 null（按「不在对局中」处理）。 */
@@ -62,6 +73,7 @@ internal fun decodePlayRequest(raw: String): PlayRequest? {
             puzzleDay = fields.getOrNull(7)?.takeIf { it.isNotEmpty() }?.let(LocalDate::parse),
             level = fields.getOrNull(8)?.toIntOrNull(),
             holes = fields.getOrNull(9)?.toIntOrNull(),
+            analyticsId = fields.getOrNull(10)?.toLongOrNull() ?: 0L,
         )
     }.getOrNull()
 }
@@ -82,5 +94,6 @@ internal fun SavedGame.toResumePlayRequest(): PlayRequest? {
         rules = GameRules(lives = config.maxMistakes, hints = config.maxHints),
         puzzleDay = puzzleDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         level = config.level,
+        analyticsId = analyticsId,
     )
 }

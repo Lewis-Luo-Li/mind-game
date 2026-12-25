@@ -32,6 +32,7 @@ import com.idroid.stuido.mind_game.feature.game.ads.BannerAdSlot
 import com.idroid.stuido.mind_game.feature.game.ads.InterstitialController
 import com.idroid.stuido.mind_game.feature.game.ads.RewardKind
 import com.idroid.stuido.mind_game.feature.game.ads.RewardedAdController
+import com.idroid.stuido.mind_game.feature.game.analytics.AnalyticsTracker
 
 private const val TAG = "AdMob"
 
@@ -47,7 +48,7 @@ internal tailrec fun Context.findActivity(): Activity? = when (this) {
  * 随宿主 Activity 生命周期 pause/resume，离开组合即 destroy。
  */
 @Composable
-fun AdMobBanner(modifier: Modifier, reloadKey: Any?) {
+fun AdMobBanner(modifier: Modifier, reloadKey: Any?, onClicked: () -> Unit = {}) {
     var adView by remember { mutableStateOf<AdView?>(null) }
     AndroidView(
         modifier = modifier,
@@ -66,6 +67,8 @@ fun AdMobBanner(modifier: Modifier, reloadKey: Any?) {
                             override fun onAdFailedToLoad(error: LoadAdError) {
                                 Log.w(TAG, "Banner failed to load: ${error.message}")
                             }
+
+                            override fun onAdClicked() = onClicked()
                         }
                     }.also { adView = it },
                 )
@@ -94,8 +97,14 @@ fun AdMobBanner(modifier: Modifier, reloadKey: Any?) {
 }
 
 /** 广告开启时传给 GameScreenRoute 的横幅插槽工厂。 */
-fun adMobBannerSlot(): BannerAdSlot = BannerAdSlot { modifier, reloadKey ->
-    AdMobBanner(modifier = modifier, reloadKey = reloadKey)
+fun adMobBannerSlot(
+    analytics: AnalyticsTracker = AnalyticsTracker.NOOP,
+): BannerAdSlot = BannerAdSlot { modifier, reloadKey ->
+    AdMobBanner(
+        modifier = modifier,
+        reloadKey = reloadKey,
+        onClicked = { analytics.bannerClicked("game") },
+    )
 }
 
 /**
