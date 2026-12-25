@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.idroid.stuido.mind_game.ads.AdMobInterstitialController
 import com.idroid.stuido.mind_game.ads.AdMobRewardedAdController
 import com.idroid.stuido.mind_game.ads.adMobBannerSlot
+import com.idroid.stuido.mind_game.analytics.FirebaseAnalyticsTracker
 import com.idroid.stuido.mind_game.config.GameConfigRepository
 import com.idroid.stuido.mind_game.core.logic.config.DifficultyConfig
 import com.idroid.stuido.mind_game.core.logic.config.GameRemoteConfig
@@ -28,6 +29,7 @@ import com.idroid.stuido.mind_game.feature.game.GameOutcome
 import com.idroid.stuido.mind_game.feature.game.ads.FakeRewardedAdController
 import com.idroid.stuido.mind_game.feature.game.ads.InterstitialController
 import com.idroid.stuido.mind_game.feature.game.ads.InterstitialFrequencyGate
+import com.idroid.stuido.mind_game.feature.game.analytics.PlaySource
 import com.idroid.stuido.mind_game.feature.game.ui.GameScreenRoute
 import com.idroid.stuido.mind_game.feature.game.persistence.toRestore
 import com.idroid.stuido.mind_game.feature.game.persistence.toSavedGame
@@ -78,12 +80,13 @@ fun MindGameApp(themePrefs: ThemePrefs) {
     val context = LocalContext.current
     val gameConfig = remember { GameConfigRepository.fromAssets(context).config }
     val difficultyConfig = remember(gameConfig) { gameConfig.toDifficultyConfig() }
+    val analytics = remember { FirebaseAnalyticsTracker(context, gameConfig) }
 
     // 广告装配：ads.enabled 总开关由 bundled config 驱动。
     // 关闭时横幅不渲染、插页走 NOOP，但激励入口仍在（Fake 直接发奖——设计约定
     // “rewards on + ads off”时奖励按钮可用，作为广告接入前的占位路径）。
     val adsEnabled = gameConfig.ads.enabled
-    val bannerAd = remember(adsEnabled) { if (adsEnabled) adMobBannerSlot() else null }
+    val bannerAd = remember(adsEnabled) { if (adsEnabled) adMobBannerSlot(analytics) else null }
     val rewardedAds = remember(adsEnabled) {
         if (adsEnabled) AdMobRewardedAdController(context.applicationContext)
         else FakeRewardedAdController()
@@ -125,7 +128,10 @@ fun MindGameApp(themePrefs: ThemePrefs) {
         decodePlayRequest(encodedPlayRequest)?.also { reserveSessionId(it.id) }
     }
 
-    fun startPlay(request: PlayRequest) { encodedPlayRequest = request.encode() }
+    fun startPlay(request: PlayRequest, source: PlaySource) {
+        analytics.modeSelected(request.mode, request.level, request.puzzleDay, source)
+        encodedPlayRequest = request.encode()
+    }
 
     // 自动续局：从存档进来时把 Sudoku 详情页垫在下面，退出对局回到它而不是游戏列表。
     var backStack by rememberSaveable(
@@ -173,13 +179,23 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 if (outcome == GameOutcome.SOLVED &&
                     interstitialGate.shouldShow(gameConfig.ads.interstitial, adsEnabled)
                 ) {
-                    interstitialAds.maybeShow(context) { interstitialGate.recordShown() }
+                    // recordShown 会清零局数，必须在展示前取值。
+                    val gamesSinceLast = interstitialGate.gamesCompletedSinceShow
+                    if (interstitialAds.maybeShow(context) { interstitialGate.recordShown() }) {
+                        analytics.interstitialShown(gamesSinceLast, req.mode)
+                    }
                 }
             },
             sessionKey = "sudoku-game-${req.id}",
             level = req.level,
             onOutcome = { outcome ->
                 progressStore.record(req, outcome)
+                val today = DailySchedule.from(gameConfig.sudoku.daily).puzzleDay(Instant.now())
+                analytics.setUserProperty("ladder_level", progressStore.ladderLevel.toString())
+                analytics.setUserProperty(
+                    "daily_solved_today",
+                    (progressStore.dailySolvedDay == today).toString(),
+                )
                 // 终局立刻清档：结算面板停留期间进程被杀，也不会把已结束的局当成可续档。
                 savedGameStore.clear()
             },
@@ -188,11 +204,14 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 savedGameStore.save(state.toSavedGame(req.id, req.puzzleDay?.toString()))
             },
             onNextLevel = req.level?.let { level ->
-                { startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level + 1)) }
+                { startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level + 1), PlaySource.LADDER) }
             },
             nextDailyAt = req.puzzleDay?.let { day ->
                 DailySchedule.from(gameConfig.sudoku.daily).windowStart(day.plusDays(1))
             },
+            analytics = analytics,
+            gameId = req.id,
+            puzzleDay = req.puzzleDay,
         )
         // 对局中打开设置：以覆盖页渲染在游玩屏之上，GameScreenRoute 仍在组合中，
         // ViewModel 与已暂停的对局状态在返回后原样恢复。
@@ -238,10 +257,10 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 onBack = ::pop,
                 onOpenSettings = { navigate(Dest.Settings) },
                 onPlayDaily = {
-                    startPlay(dailyPlayRequest(nextSessionId(), gameConfig, Instant.now()))
+                    startPlay(dailyPlayRequest(nextSessionId(), gameConfig, Instant.now()), PlaySource.DAILY)
                 },
                 onPlayLevel = { level ->
-                    startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level))
+                    startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level), PlaySource.LADDER)
                 },
                 onContinueLevel = continueLevel@{
                     val saved = loadResumable()
@@ -250,7 +269,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                     // 复用旧 key 会接回它而不是存档；新 id → 新 VM → 按存档原样恢复。
                     val id = nextSessionId()
                     restoreSource = saved.copy(requestId = id)
-                    startPlay(resume.copy(id = id))
+                    startPlay(resume.copy(id = id), PlaySource.CONTINUE)
                 },
             )
         }

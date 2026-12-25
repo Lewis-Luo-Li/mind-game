@@ -24,6 +24,8 @@ import com.idroid.stuido.mind_game.feature.game.ads.BannerAdSlot
 import com.idroid.stuido.mind_game.feature.game.ads.FakeRewardedAdController
 import com.idroid.stuido.mind_game.feature.game.ads.RewardKind
 import com.idroid.stuido.mind_game.feature.game.ads.RewardedAdController
+import com.idroid.stuido.mind_game.feature.game.analytics.AnalyticsTracker
+import com.idroid.stuido.mind_game.feature.game.analytics.GameSessionAnalytics
 import com.idroid.stuido.mind_game.feature.game.mvi.GameEffect
 import com.idroid.stuido.mind_game.feature.game.mvi.GameEvent
 import com.idroid.stuido.mind_game.feature.game.mvi.GameUiState
@@ -32,6 +34,7 @@ import com.idroid.stuido.mind_game.feature.game.engine.GameFactory
 import com.idroid.stuido.mind_game.feature.game.persistence.shouldPersist
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 /** 终局面板出现到触发插页广告判定之间的小延迟，让玩家先看到结算结果。 */
@@ -52,6 +55,9 @@ private const val FINISH_CALLBACK_DELAY_MS = 1_200L
  *                       用于插页广告频控与展示。[firstFinish] 标记同一局实例
  *                       首次到达终局（激励复活后再次终局时为 false）——频控局数
  *                       只在首次时计入，避免一局复活多次被算作多局。
+ * @param analytics  埋点上报；默认 NOOP，预览/测试无需接线。
+ * @param gameId     埋点用的对局 id（宿主的 PlayRequest.id）。
+ * @param puzzleDay  每日挑战所属期，仅用于埋点。
  */
 @Composable
 fun GameScreenRoute(
@@ -77,6 +83,9 @@ fun GameScreenRoute(
     restore: GameUiState? = null,
     /** 状态变化时的落盘回调。本模块不接触 Context，存储由宿主决定。 */
     onPersist: (GameUiState) -> Unit = {},
+    analytics: AnalyticsTracker = AnalyticsTracker.NOOP,
+    gameId: Long = 0L,
+    puzzleDay: LocalDate? = null,
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -86,10 +95,14 @@ fun GameScreenRoute(
             gameFactory = GameFactory(
                 generator = SudokuGenerator(maxRetry = difficultyConfig.maxRetry),
                 difficultyConfig = difficultyConfig,
+                onGenerated = analytics::puzzleGenerated,
             ),
         )
     }
     val state by vm.uiState.collectAsState()
+    val sessionAnalytics = remember(vm, analytics, gameId, puzzleDay) {
+        GameSessionAnalytics(analytics, gameId, puzzleDay, vm)
+    }
 
     // 同一局实例的终局只计一次局数：复活后再次到达终局不再重复计数。
     // 以 vm 为 key——新会话（新 ViewModel、gameInstance 归 1）重新计数。
@@ -112,6 +125,7 @@ fun GameScreenRoute(
         } else {
             vm.dispatch(GameEvent.NewGame(mode, spec, difficulty, seed, maxMistakes, maxHints, rewards, level))
         }
+        sessionAnalytics.startedWhenReady(resumed = saved != null)
     }
 
     // 落盘：非计时变化立刻写，纯计时变化每 TIMER_SAVE_INTERVAL_SECONDS 补一次。
@@ -136,14 +150,19 @@ fun GameScreenRoute(
                 }
                 // 终局：先让玩家看到结算面板，再交给宿主做插页广告频控判定。
                 is GameEffect.PuzzleCompleted -> {
+                    val firstFinish = firstFinishOfInstance(effect.gameInstance)
+                    // 延迟前上报：延迟内玩家可能重开（进度清零）或离开本屏（协程取消）。
+                    sessionAnalytics.completed(GameOutcome.SOLVED, firstFinish)
                     // 进度立即落盘：玩家可能在延迟内点「下一关」离开本屏。
                     onOutcome(GameOutcome.SOLVED)
                     delay(FINISH_CALLBACK_DELAY_MS)
-                    onGameFinished(GameOutcome.SOLVED, firstFinishOfInstance(effect.gameInstance))
+                    onGameFinished(GameOutcome.SOLVED, firstFinish)
                 }
                 is GameEffect.GameOver -> {
+                    val firstFinish = firstFinishOfInstance(effect.gameInstance)
+                    sessionAnalytics.completed(GameOutcome.FAILED, firstFinish)
                     onOutcome(GameOutcome.FAILED)
-                    onGameFinished(GameOutcome.FAILED, firstFinishOfInstance(effect.gameInstance))
+                    onGameFinished(GameOutcome.FAILED, firstFinish)
                 }
             }
         }
@@ -158,35 +177,46 @@ fun GameScreenRoute(
 
     GameScreen(
         state = state,
-        dispatch = vm::dispatch,
+        dispatch = { sessionAnalytics.dispatch(it) },
         // 退出前补存一次：计时落盘有节流，否则「继续」时会丢掉最后几秒。
         onExit = {
             val current = vm.uiState.value
             if (shouldPersist(null, current)) onPersist(current)
+            sessionAnalytics.exited()
             onExit()
         },
         onOpenSettings = onOpenSettings,
         snackbarHostState = snackbarHostState,
         onHintAd = {
+            sessionAnalytics.adPrompted(RewardKind.EXTRA_HINT)
             rewardedAds.show(
                 context = context,
                 kind = RewardKind.EXTRA_HINT,
                 onReward = {
+                    sessionAnalytics.adCompleted(RewardKind.EXTRA_HINT)
                     // 先入账奖励配额，再立即消耗一次提示填格（设计文档 §4）。
                     vm.dispatch(GameEvent.GrantRewardedHints(state.config.rewards.extraHint.amount))
-                    vm.dispatch(GameEvent.RequestHint)
+                    sessionAnalytics.dispatch(GameEvent.RequestHint, fromReward = true)
                 },
-                onUnavailable = adUnavailable,
+                onUnavailable = {
+                    sessionAnalytics.adUnavailable(RewardKind.EXTRA_HINT)
+                    adUnavailable()
+                },
             )
         },
         onLifeAd = {
+            sessionAnalytics.adPrompted(RewardKind.EXTRA_LIFE)
             rewardedAds.show(
                 context = context,
                 kind = RewardKind.EXTRA_LIFE,
                 onReward = {
+                    sessionAnalytics.adCompleted(RewardKind.EXTRA_LIFE)
                     vm.dispatch(GameEvent.GrantRewardedLives(state.config.rewards.extraLife.amount))
                 },
-                onUnavailable = adUnavailable,
+                onUnavailable = {
+                    sessionAnalytics.adUnavailable(RewardKind.EXTRA_LIFE)
+                    adUnavailable()
+                },
             )
         },
         bannerAd = bannerAd,
