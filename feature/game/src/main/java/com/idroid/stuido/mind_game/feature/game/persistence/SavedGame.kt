@@ -43,6 +43,8 @@ data class SavedGame(
     val requestId: Long = 0L,
     /** 每日挑战所属期（ISO-8601）；非每日模式为 null。 */
     val puzzleDay: String? = null,
+    /** 埋点用的对局 id；旧存档没有此字段，为 0。 */
+    val analyticsId: Long = 0L,
 
     // ---------------- 对局配置 ----------------
     val mode: String = GameMode.FREE.name,
@@ -80,9 +82,14 @@ data class SavedGame(
 )
 
 /** 把当前 UI State 摊平成可落盘的存档。 */
-fun GameUiState.toSavedGame(requestId: Long, puzzleDay: String? = null): SavedGame = SavedGame(
+fun GameUiState.toSavedGame(
+    requestId: Long,
+    puzzleDay: String? = null,
+    analyticsId: Long = 0L,
+): SavedGame = SavedGame(
     requestId = requestId,
     puzzleDay = puzzleDay,
+    analyticsId = analyticsId,
     mode = config.mode.name,
     spec = config.spec.name,
     difficulty = config.difficulty.name,
