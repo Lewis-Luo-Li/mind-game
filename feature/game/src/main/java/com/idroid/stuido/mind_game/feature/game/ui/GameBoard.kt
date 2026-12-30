@@ -132,6 +132,7 @@ fun GameBoard(
                         val inDuplicate = i in duplicates
                         val isCheckFlag = i in checkFlags
                         val conflict = (inDuplicate || isCheckFlag) && !isSelected && value != 0
+                        val isWrong = board.isWrongCell(i)
 
                         val cellFlashAlpha = if (i in flashingCells) flashAlpha.value else 0f
 
@@ -143,6 +144,7 @@ fun GameBoard(
                             visual = CellVisual(
                                 isSelected = isSelected,
                                 isConflict = conflict,
+                                isError = isWrong,
                                 isSoftHighlight = isSoft && !inDuplicate && !isSelected,
                                 completionFlashAlpha = cellFlashAlpha,
                             ),
@@ -163,6 +165,13 @@ fun GameBoard(
 
 /** 只有开局给定格按给定样式渲染；玩家填对（已锁定）的格仍保持玩家输入色。 */
 internal fun BoardCells.isGivenCell(index: Int): Boolean = index in givens
+
+/** 玩家填入的数字与终盘答案不符（非空格、非开局给定格且终盘存在）。 */
+internal fun BoardCells.isWrongCell(index: Int): Boolean {
+    val value = values.getOrNull(index) ?: return false
+    val expected = solution.getOrNull(index) ?: return false
+    return value != 0 && !isGivenCell(index) && value != expected
+}
 
 private const val COMPLETION_FLASH_PULSES = 3
 private const val COMPLETION_FLASH_MAX_ALPHA = 0.45f
