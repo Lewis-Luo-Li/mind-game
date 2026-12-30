@@ -35,12 +35,20 @@ extensions.configure<ApplicationExtension> {
     namespace = Config.APPLICATION_ID
     defaultConfig {
         applicationId = Config.APPLICATION_ID
-        versionCode = Config.VERSION_CODE
+        versionCode = providers.gradleProperty("versionCode").map(String::toInt).getOrElse(Config.VERSION_CODE)
         versionName = Config.VERSION_NAME
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         adMobFields(adMobTestAppId, adMobTestBannerUnitId, adMobTestInterstitialUnitId, adMobTestRewardedUnitId)
+    }
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("app/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
     buildTypes {
         getByName("release") {
