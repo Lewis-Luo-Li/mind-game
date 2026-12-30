@@ -242,6 +242,19 @@ class GameViewModelTest {
         }
 
     @Test
+    fun `keypad digit in note mode removes an existing pencil mark even if a peer now has that digit`() =
+        runGameTest {
+            val vm = newViewModel()
+            // savedState() 中 12 号格已有笔记 {2, 4}，且同列/同宫格 8 的值为 2。
+            vm.dispatch(GameEvent.RestoreGame(savedState()))
+
+            // 再次按 2 应取消该已有笔记，而不是被冲突拦截，且保留其他笔记 4。
+            vm.dispatch(GameEvent.KeypadDigit(2))
+            assertEquals(setOf(4), vm.uiState.value.board.notes[12])
+            assertTrue(vm.uiState.value.selection.conflicts.isEmpty())
+        }
+
+    @Test
     fun `three wrong inputs fail the game and later input is ignored`() = runGameTest {
         val vm = newViewModel()
         val effects = mutableListOf<GameEffect>()

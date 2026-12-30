@@ -248,19 +248,22 @@ class GameViewModel(
         if (s.board.isLocked(idx)) return
         conflictClearJob?.cancel()
         if (s.selection.inputMode == InputMode.NOTE) {
-            val size = s.board.size
-            val boxWidth = when (size) { 4 -> 2; 6 -> 3; else -> 3 }
-            val boxHeight = when (size) { 4 -> 2; 6 -> 2; else -> 3 }
-            val conflicts = BoardGeometry.peersOf(idx, size, boxWidth, boxHeight)
-                .filter { p -> s.board.values.getOrNull(p) == digit }
-                .toSet()
-            if (conflicts.isNotEmpty()) {
-                _uiState.update { GameReducer.setConflicts(it, conflicts) }
-                conflictClearJob = viewModelScope.launch {
-                    delay(1_500)
-                    _uiState.update { GameReducer.clearConflicts(it) }
+            val alreadyNoted = digit in s.board.notes[idx].orEmpty()
+            if (!alreadyNoted) {
+                val size = s.board.size
+                val boxWidth = when (size) { 4 -> 2; 6 -> 3; else -> 3 }
+                val boxHeight = when (size) { 4 -> 2; 6 -> 2; else -> 3 }
+                val conflicts = BoardGeometry.peersOf(idx, size, boxWidth, boxHeight)
+                    .filter { p -> s.board.values.getOrNull(p) == digit }
+                    .toSet()
+                if (conflicts.isNotEmpty()) {
+                    _uiState.update { GameReducer.setConflicts(it, conflicts) }
+                    conflictClearJob = viewModelScope.launch {
+                        delay(1_500)
+                        _uiState.update { GameReducer.clearConflicts(it) }
+                    }
+                    return
                 }
-                return
             }
             _uiState.update { GameReducer.clearConflicts(GameReducer.toggleNote(it, idx, digit)) }
         } else {
