@@ -1,6 +1,7 @@
 package com.idroid.stuido.mind_game.feature.game.ui
 
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import com.idroid.stuido.mind_game.core.logic.config.BoardSpec
 import com.idroid.stuido.mind_game.core.logic.config.Difficulty
@@ -133,5 +134,69 @@ class CellViewStyleTest {
         )
         assertEquals(colorScheme.onSurfaceVariant, style.color)
         assertEquals(FontWeight.SemiBold, style.fontWeight)
+    }
+
+    // -------------- cellBackgroundColor 优先级 --------------
+
+    @Test
+    fun `背景优先级：conflict 压过 completionFlash 与 selected`() {
+        val bg = cellBackgroundColor(
+            visual = CellVisual(
+                isSelected = true,
+                isConflict = true,
+                isSoftHighlight = true,
+                completionFlashAlpha = 0.45f,
+            ),
+            colorScheme = colorScheme,
+            conflictAlpha = 0.6f,
+        )
+        assertEquals(colorScheme.errorContainer.copy(alpha = 0.6f), bg)
+    }
+
+    @Test
+    fun `背景优先级：completionFlash 压过 selected 与 softHighlight`() {
+        val bg = cellBackgroundColor(
+            visual = CellVisual(
+                isSelected = true,
+                isConflict = false,
+                isSoftHighlight = true,
+                completionFlashAlpha = 0.4f,
+            ),
+            colorScheme = colorScheme,
+        )
+        assertEquals(colorScheme.primary.copy(alpha = 0.4f), bg)
+    }
+
+    @Test
+    fun `背景优先级：flashAlpha 为 0 时回落到 selected、softHighlight 或透明`() {
+        assertEquals(
+            colorScheme.primaryContainer,
+            cellBackgroundColor(
+                visual = CellVisual(
+                    isSelected = true,
+                    isSoftHighlight = true,
+                    completionFlashAlpha = 0f,
+                ),
+                colorScheme = colorScheme,
+            ),
+        )
+        assertEquals(
+            colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            cellBackgroundColor(
+                visual = CellVisual(
+                    isSelected = false,
+                    isSoftHighlight = true,
+                    completionFlashAlpha = 0f,
+                ),
+                colorScheme = colorScheme,
+            ),
+        )
+        assertEquals(
+            Color.Transparent,
+            cellBackgroundColor(
+                visual = CellVisual(completionFlashAlpha = 0f),
+                colorScheme = colorScheme,
+            ),
+        )
     }
 }

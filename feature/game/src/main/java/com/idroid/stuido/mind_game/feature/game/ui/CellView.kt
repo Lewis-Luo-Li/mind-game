@@ -39,6 +39,7 @@ data class CellVisual(
     val isSelected: Boolean = false,
     val isConflict: Boolean = false,
     val isSoftHighlight: Boolean = false,
+    val completionFlashAlpha: Float = 0f,
 )
 
 @Composable
@@ -65,12 +66,11 @@ fun CellView(
         label = "conflictBlinkAlpha",
     )
 
-    val bg = when {
-        visual.isConflict -> colorScheme.errorContainer.copy(alpha = blinkAlpha)
-        visual.isSelected -> colorScheme.primaryContainer
-        visual.isSoftHighlight -> colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        else -> Color.Transparent
-    }
+    val bg = cellBackgroundColor(
+        visual = visual,
+        colorScheme = colorScheme,
+        conflictAlpha = blinkAlpha,
+    )
 
     val digitStyle = cellDigitStyle(
         value = value,
@@ -99,6 +99,20 @@ fun CellView(
             NotesGrid(notes = notes, maxDigit = size, noteFontSize = noteFontSize)
         }
     }
+}
+
+internal fun cellBackgroundColor(
+    visual: CellVisual,
+    colorScheme: ColorScheme,
+    conflictAlpha: Float = 1f,
+): Color = when {
+    visual.isConflict -> colorScheme.errorContainer.copy(alpha = conflictAlpha)
+    visual.completionFlashAlpha > 0f -> colorScheme.primary.copy(
+        alpha = visual.completionFlashAlpha.coerceIn(0f, 1f),
+    )
+    visual.isSelected -> colorScheme.primaryContainer
+    visual.isSoftHighlight -> colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    else -> Color.Transparent
 }
 
 internal data class CellDigitStyle(
