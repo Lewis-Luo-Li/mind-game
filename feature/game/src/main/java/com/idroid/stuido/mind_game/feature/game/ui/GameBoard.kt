@@ -1,5 +1,7 @@
 package com.idroid.stuido.mind_game.feature.game.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,6 +50,53 @@ fun GameBoard(
     val selectedPeers = selectedIndex?.let { BoardGeometry.peersOf(it, size, boxWidth, boxHeight) } ?: emptySet()
     val duplicates = remember(board.values) {
         BoardGeometry.duplicateCells(board.values, size, boxWidth, boxHeight)
+    }
+    val completedUnits = remember(board.values, board.solution, size, boxWidth, boxHeight) {
+        BoardGeometry.completedUnits(board.values, board.solution, size, boxWidth, boxHeight)
+    }
+    var previousCompletedUnits by remember(board.size, board.solution) {
+        mutableStateOf(completedUnits)
+    }
+    var flashingCells by remember(board.size, board.solution) {
+        mutableStateOf<Set<Int>>(emptySet())
+    }
+    var flashTrigger by remember(board.size, board.solution) {
+        mutableIntStateOf(0)
+    }
+    val flashAlpha = remember(board.size, board.solution) { Animatable(0f) }
+
+    LaunchedEffect(completedUnits, board.size, board.solution) {
+        val update = nextCompletionFlashState(
+            previousCompletedUnits = previousCompletedUnits,
+            currentCompletedUnits = completedUnits,
+            currentFlashingCells = flashingCells,
+        )
+        previousCompletedUnits = completedUnits
+        flashingCells = update.activeFlashingCells
+        if (update.shouldStartFlash) {
+            flashTrigger++
+        } else if (update.activeFlashingCells.isEmpty()) {
+            flashTrigger = 0
+        }
+    }
+
+    LaunchedEffect(flashTrigger, board.size, board.solution) {
+        if (flashTrigger == 0 || flashingCells.isEmpty()) {
+            flashAlpha.snapTo(0f)
+            return@LaunchedEffect
+        }
+        flashAlpha.snapTo(0f)
+        repeat(COMPLETION_FLASH_PULSES) {
+            flashAlpha.animateTo(
+                targetValue = COMPLETION_FLASH_MAX_ALPHA,
+                animationSpec = tween(durationMillis = COMPLETION_FLASH_HALF_PERIOD_MS),
+            )
+            flashAlpha.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = COMPLETION_FLASH_HALF_PERIOD_MS),
+            )
+        }
+        flashingCells = emptySet()
     }
 
     BoxWithConstraints(
@@ -79,6 +133,8 @@ fun GameBoard(
                         val isCheckFlag = i in checkFlags
                         val conflict = (inDuplicate || isCheckFlag) && !isSelected && value != 0
 
+                        val cellFlashAlpha = if (i in flashingCells) flashAlpha.value else 0f
+
                         CellView(
                             value = value,
                             notes = board.notes[i].orEmpty(),
@@ -88,6 +144,7 @@ fun GameBoard(
                                 isSelected = isSelected,
                                 isConflict = conflict,
                                 isSoftHighlight = isSoft && !inDuplicate && !isSelected,
+                                completionFlashAlpha = cellFlashAlpha,
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -106,6 +163,41 @@ fun GameBoard(
 
 /** 只有开局给定格按给定样式渲染；玩家填对（已锁定）的格仍保持玩家输入色。 */
 internal fun BoardCells.isGivenCell(index: Int): Boolean = index in givens
+
+private const val COMPLETION_FLASH_PULSES = 3
+private const val COMPLETION_FLASH_MAX_ALPHA = 0.45f
+private const val COMPLETION_FLASH_HALF_PERIOD_MS = 180
+
+internal data class CompletionFlashUpdate(
+    val activeFlashingCells: Set<Int>,
+    val shouldStartFlash: Boolean,
+)
+
+/**
+ * 对比前后两帧已完成 units，产出本次应闪烁的格子集合以及是否需要触发新一次脉冲动画。
+ * - 仅对首次完成的新 unit 触发闪烁；已完成的 unit 不再重复触发。
+ * - 若撤销/擦除导致正在闪烁的 unit 不再完成，立即移除对应格子的闪烁态。
+ */
+internal fun nextCompletionFlashState(
+    previousCompletedUnits: Set<Set<Int>>,
+    currentCompletedUnits: Set<Set<Int>>,
+    currentFlashingCells: Set<Int>,
+): CompletionFlashUpdate {
+    val completedCells = currentCompletedUnits.flatten().toSet()
+    val stillValidFlashing = currentFlashingCells.intersect(completedCells)
+    val newlyCompletedCells = (currentCompletedUnits - previousCompletedUnits).flatten().toSet()
+    return if (newlyCompletedCells.isNotEmpty()) {
+        CompletionFlashUpdate(
+            activeFlashingCells = stillValidFlashing + newlyCompletedCells,
+            shouldStartFlash = true,
+        )
+    } else {
+        CompletionFlashUpdate(
+            activeFlashingCells = stillValidFlashing,
+            shouldStartFlash = false,
+        )
+    }
+}
 
 
 @Composable

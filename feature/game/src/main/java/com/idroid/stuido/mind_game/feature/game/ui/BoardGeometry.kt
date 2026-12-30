@@ -57,4 +57,67 @@ object BoardGeometry {
         }
         return repeated
     }
+
+    /**
+     * 当前盘面上已完成的各 unit（行、列、宫），每个 unit 用其格子索引集合表示。
+     * 仅当 unit 内所有格子值非 0 且均与 [solution] 对应值一致时判定为完成。
+     */
+    fun completedUnits(
+        values: List<Int>,
+        solution: List<Int>,
+        size: Int,
+        boxWidth: Int,
+        boxHeight: Int,
+    ): Set<Set<Int>> {
+        if (size <= 0 || boxWidth <= 0 || boxHeight <= 0) return emptySet()
+        if (size % boxWidth != 0 || size % boxHeight != 0) return emptySet()
+        val total = size * size
+        if (values.size != total || solution.size != total) return emptySet()
+
+        fun isUnitComplete(cells: List<Int>): Boolean = cells.all { idx ->
+            val v = values[idx]
+            v != 0 && v == solution[idx]
+        }
+
+        val completed = mutableSetOf<Set<Int>>()
+
+        for (r in 0 until size) {
+            val row = List(size) { c -> r * size + c }
+            if (isUnitComplete(row)) completed.add(row.toSet())
+        }
+
+        for (c in 0 until size) {
+            val col = List(size) { r -> r * size + c }
+            if (isUnitComplete(col)) completed.add(col.toSet())
+        }
+
+        for (boxTop in 0 until size step boxHeight) {
+            for (boxLeft in 0 until size step boxWidth) {
+                val box = buildList(boxWidth * boxHeight) {
+                    for (r in boxTop until (boxTop + boxHeight)) {
+                        for (c in boxLeft until (boxLeft + boxWidth)) {
+                            add(r * size + c)
+                        }
+                    }
+                }
+                if (isUnitComplete(box)) completed.add(box.toSet())
+            }
+        }
+
+        return completed
+    }
+
+    /**
+     * 当前盘面上已完成的行、列、宫所覆盖的全部格子索引集合。
+     * 仅当 unit 内所有格子值非 0 且均与 [solution] 对应值一致时判定为完成。
+     */
+    fun completedUnitCells(
+        values: List<Int>,
+        solution: List<Int>,
+        size: Int,
+        boxWidth: Int,
+        boxHeight: Int,
+    ): Set<Int> = completedUnits(values, solution, size, boxWidth, boxHeight)
+        .flatten()
+        .toSet()
 }
