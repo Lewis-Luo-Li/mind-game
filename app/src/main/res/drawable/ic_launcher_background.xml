@@ -1,51 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Background base fill with deep purple gradient -->
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="0"
-                android:startY="0"
-                android:endX="108"
-                android:endY="108"
-                android:type="linear">
-                <item android:offset="0.0" android:color="#1A1128" />
-                <item android:offset="0.5" android:color="#2A1745" />
-                <item android:offset="1.0" android:color="#361A5E" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Center radial glow -->
-    <path android:pathData="M54,54m-48,0a48,48 0 1,0 96,0a48,48 0 1,0 -96,0">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="54"
-                android:startY="54"
-                android:endX="54"
-                android:endY="102"
-                android:type="radial"
-                android:gradientRadius="48">
-                <item android:offset="0.0" android:color="#4D7F39FB" />
-                <item android:offset="1.0" android:color="#00000000" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Decorative background grid lines (Sudoku logic texture) -->
     <path
-        android:pathData="M18,36L90,36 M18,54L90,54 M18,72L90,72 M36,18L36,90 M54,18L54,90 M72,18L72,90"
-        android:strokeWidth="1"
-        android:strokeColor="#1AFFFFFF" />
-
-    <!-- Ambient glowing particles / circuit dots -->
-    <path
-        android:fillColor="#33D0BCFF"
-        android:pathData="M24,24m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0 M84,30m-2,0a2,2 0 1,0 4,0a2,2 0 1,0 -4,0 M30,84m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0 M80,78m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+        android:fillColor="#1D235F"
+        android:pathData="M0,0h108v108h-108z" />
 </vector>
