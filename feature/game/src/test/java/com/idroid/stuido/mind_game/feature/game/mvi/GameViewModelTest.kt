@@ -155,14 +155,91 @@ class GameViewModelTest {
         startGame(vm)
         val board = vm.uiState.value.board
         val cell = board.values.indices.first { it !in board.givens }
+        // 取终盘解作为无冲突候选，避免与同行/列/宫的给定格冲突
+        val digit = board.solution[cell]
 
         vm.dispatch(GameEvent.SelectCell(cell))
         vm.dispatch(GameEvent.ToggleNoteMode)
-        vm.dispatch(GameEvent.KeypadDigit(3))
+        vm.dispatch(GameEvent.KeypadDigit(digit))
 
         assertEquals(0, vm.uiState.value.board.values[cell])
-        assertTrue(3 in vm.uiState.value.board.notes[cell].orEmpty())
+        assertTrue(digit in vm.uiState.value.board.notes[cell].orEmpty())
+        assertTrue(vm.uiState.value.selection.conflicts.isEmpty())
     }
+
+    @Test
+    fun `keypad digit in note mode highlights conflicting peers without recording note and clears after delay`() =
+        runGameTest {
+            val vm = newViewModel()
+            // 4x4 盘面：0..11 给定，12..15 为空；先清空 12 号格已有笔记方便断言。
+            val state = savedState().let {
+                it.copy(board = it.board.copy(notes = emptyMap()))
+            }
+            vm.dispatch(GameEvent.RestoreGame(state))
+
+            // 选中格 12（第 3 行第 0 列，左下宫 {8,9,12,13}）：同列格 0 与同宫格 9 均为 1。
+            vm.dispatch(GameEvent.KeypadDigit(1))
+            assertEquals(setOf(0, 9), vm.uiState.value.selection.conflicts)
+            assertFalse(1 in vm.uiState.value.board.notes[12].orEmpty())
+
+            // 未满 1.5 秒时冲突仍在，满 1.5 秒后自动清除。
+            advanceTimeBy(1_400)
+            runCurrent()
+            assertEquals(setOf(0, 9), vm.uiState.value.selection.conflicts)
+
+            advanceTimeBy(100)
+            runCurrent()
+            assertTrue(vm.uiState.value.selection.conflicts.isEmpty())
+        }
+
+    @Test
+    fun `keypad digit in note mode writes note and clears conflicts when digit has no peer conflict`() =
+        runGameTest {
+            val vm = newViewModel()
+            val state = savedState().let {
+                it.copy(board = it.board.copy(notes = emptyMap()))
+            }
+            vm.dispatch(GameEvent.RestoreGame(state))
+
+            // 先按冲突数字 1 触发高亮
+            vm.dispatch(GameEvent.KeypadDigit(1))
+            assertEquals(setOf(0, 9), vm.uiState.value.selection.conflicts)
+
+            // 再按无冲突数字 4：正常写入笔记并立即清除冲突
+            vm.dispatch(GameEvent.KeypadDigit(4))
+            assertTrue(4 in vm.uiState.value.board.notes[12].orEmpty())
+            assertTrue(vm.uiState.value.selection.conflicts.isEmpty())
+        }
+
+    @Test
+    fun `keypad digit in note mode cancels previous conflict clear timer on next keypress`() =
+        runGameTest {
+            val vm = newViewModel()
+            val state = savedState().let {
+                it.copy(board = it.board.copy(notes = emptyMap()))
+            }
+            vm.dispatch(GameEvent.RestoreGame(state))
+
+            // 首次按冲突数字 1，启动 1500ms 清除任务
+            vm.dispatch(GameEvent.KeypadDigit(1))
+            assertEquals(setOf(0, 9), vm.uiState.value.selection.conflicts)
+
+            // 1000ms 后再按冲突数字 3（同列格 4 为 3），应取消前一次定时并重新计时 1500ms
+            advanceTimeBy(1_000)
+            runCurrent()
+            vm.dispatch(GameEvent.KeypadDigit(3))
+            assertEquals(setOf(4), vm.uiState.value.selection.conflicts)
+
+            // 再过 1000ms（距首次已 2000ms、距第二次仅 1000ms）：不应被首次任务提前清除
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(setOf(4), vm.uiState.value.selection.conflicts)
+
+            // 再过 500ms（距第二次满 1500ms）：自动清除
+            advanceTimeBy(500)
+            runCurrent()
+            assertTrue(vm.uiState.value.selection.conflicts.isEmpty())
+        }
 
     @Test
     fun `three wrong inputs fail the game and later input is ignored`() = runGameTest {
