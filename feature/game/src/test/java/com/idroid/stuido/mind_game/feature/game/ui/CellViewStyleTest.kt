@@ -103,6 +103,27 @@ class CellViewStyleTest {
     }
 
     @Test
+    fun `冲突格将闪烁 alpha 应用到 onErrorContainer 且非冲突格不受影响`() {
+        val conflictStyle = cellDigitStyle(
+            value = 2,
+            isGiven = true,
+            isConflict = true,
+            colorScheme = colorScheme,
+            conflictAlpha = 0.35f,
+        )
+        assertEquals(colorScheme.onErrorContainer.copy(alpha = 0.35f), conflictStyle.color)
+
+        val normalStyle = cellDigitStyle(
+            value = 2,
+            isGiven = true,
+            isConflict = false,
+            colorScheme = colorScheme,
+            conflictAlpha = 0.35f,
+        )
+        assertEquals(colorScheme.onSurface, normalStyle.color)
+    }
+
+    @Test
     fun `空格回退为 onSurfaceVariant`() {
         val style = cellDigitStyle(
             value = 0,

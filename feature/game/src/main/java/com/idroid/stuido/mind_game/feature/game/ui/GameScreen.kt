@@ -529,6 +529,11 @@ private fun noteMiniState() = GameUiState(
     progress = GameProgress(status = GameStatus.RUNNING, mistakes = 0, timerSeconds = 7),
 )
 
+/** 铅笔模式冲突提示：按同行/宫已有数字 3 后，冲突格 2、4 以错误红闪烁。 */
+private fun noteConflictMiniState() = noteMiniState().copy(
+    selection = Selection(index = 7, inputMode = InputMode.NOTE, conflicts = setOf(2, 4)),
+)
+
 private fun pausedMiniState() = runningMiniState().copy(
     progress = GameProgress(status = GameStatus.PAUSED, mistakes = 1, timerSeconds = 90),
 )
@@ -561,6 +566,12 @@ private fun GamePreviewRunning() {
 @Composable
 private fun GamePreviewNote() {
     gamePreview(noteMiniState())
+}
+
+@Preview(showBackground = true, name = "Game · Note conflict (4x4)", widthDp = 420)
+@Composable
+private fun GamePreviewNoteConflict() {
+    gamePreview(noteConflictMiniState())
 }
 
 @Preview(showBackground = true, name = "Game · Paused (4x4)", widthDp = 420)

@@ -1,5 +1,10 @@
 package com.idroid.stuido.mind_game.feature.game.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -14,6 +19,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +54,19 @@ fun CellView(
     onClick: () -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val transition = rememberInfiniteTransition(label = "conflictBlink")
+    val blinkAlpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 400),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "conflictBlinkAlpha",
+    )
 
     val bg = when {
-        visual.isConflict -> colorScheme.errorContainer.copy(alpha = 0.55f)
+        visual.isConflict -> colorScheme.errorContainer.copy(alpha = blinkAlpha)
         visual.isSelected -> colorScheme.primaryContainer
         visual.isSoftHighlight -> colorScheme.surfaceVariant.copy(alpha = 0.5f)
         else -> Color.Transparent
@@ -61,6 +77,7 @@ fun CellView(
         isGiven = isGiven,
         isConflict = visual.isConflict,
         colorScheme = colorScheme,
+        conflictAlpha = blinkAlpha,
     )
 
     Box(
@@ -94,9 +111,10 @@ internal fun cellDigitStyle(
     isGiven: Boolean,
     isConflict: Boolean,
     colorScheme: ColorScheme,
+    conflictAlpha: Float = 1f,
 ): CellDigitStyle {
     val color = when {
-        isConflict -> colorScheme.onErrorContainer
+        isConflict -> colorScheme.onErrorContainer.copy(alpha = conflictAlpha)
         isGiven -> colorScheme.onSurface
         value != 0 -> colorScheme.primary
         else -> colorScheme.onSurfaceVariant

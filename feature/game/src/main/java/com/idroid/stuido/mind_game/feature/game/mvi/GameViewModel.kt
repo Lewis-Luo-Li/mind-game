@@ -14,8 +14,10 @@ import com.idroid.stuido.mind_game.feature.game.engine.GameFactory
 import com.idroid.stuido.mind_game.feature.game.engine.GameSeed
 import com.idroid.stuido.mind_game.feature.game.engine.HintProvider
 import com.idroid.stuido.mind_game.feature.game.engine.InputValidator
+import com.idroid.stuido.mind_game.feature.game.ui.BoardGeometry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -56,7 +58,10 @@ class GameViewModel(
     private var lastGame: Pair<GameConfig, GameSeed>? = null
 
     /** 节奏驱动器：每秒若处于 RUNNING 则 tick＋1。 */
-    private var tickerJob: kotlinx.coroutines.Job? = null
+    private var tickerJob: Job? = null
+
+    /** 笔记模式冲突闪烁的自动清除任务；下次按键时取消上一个任务。 */
+    private var conflictClearJob: Job? = null
 
     init {
         startTicker()
@@ -241,8 +246,26 @@ class GameViewModel(
         val idx = s.selection.index ?: return
         if (idx in s.board.givens) return
         if (s.board.isLocked(idx)) return
+        conflictClearJob?.cancel()
         if (s.selection.inputMode == InputMode.NOTE) {
-            _uiState.update { GameReducer.toggleNote(it, idx, digit) }
+            val alreadyNoted = digit in s.board.notes[idx].orEmpty()
+            if (!alreadyNoted) {
+                val size = s.board.size
+                val boxWidth = when (size) { 4 -> 2; 6 -> 3; else -> 3 }
+                val boxHeight = when (size) { 4 -> 2; 6 -> 2; else -> 3 }
+                val conflicts = BoardGeometry.peersOf(idx, size, boxWidth, boxHeight)
+                    .filter { p -> s.board.values.getOrNull(p) == digit }
+                    .toSet()
+                if (conflicts.isNotEmpty()) {
+                    _uiState.update { GameReducer.setConflicts(it, conflicts) }
+                    conflictClearJob = viewModelScope.launch {
+                        delay(1_500)
+                        _uiState.update { GameReducer.clearConflicts(it) }
+                    }
+                    return
+                }
+            }
+            _uiState.update { GameReducer.clearConflicts(GameReducer.toggleNote(it, idx, digit)) }
         } else {
             inputNumber(idx, digit)
         }
@@ -293,6 +316,7 @@ class GameViewModel(
      * `Selection.conflicts` 供 UI 红显；同时给出提示文案。
      */
     private fun requestCheck() {
+        conflictClearJob?.cancel()
         val board = _uiState.value.board
         val wrong = board.values.indices
             .filter { i -> i !in board.givens && board.values[i] != 0 && board.values[i] != board.solution[i] }
@@ -345,6 +369,7 @@ class GameViewModel(
 
     override fun onCleared() {
         tickerJob?.cancel()
+        conflictClearJob?.cancel()
         super.onCleared()
     }
 }
