@@ -204,6 +204,15 @@ class BoardGeometryTest {
         )
         assertTrue(second.shouldStartFlash)
         assertEquals(col0, second.activeFlashingCells)
+
+        // 若行 0 尚在闪烁中时快速完成列 0 -> 仅闪烁新完成的列 0，不重新延长行 0 其余格子的闪烁
+        val rapidOverlap = nextCompletionFlashState(
+            previousCompletedUnits = setOf(row0),
+            currentCompletedUnits = setOf(row0, col0),
+            currentFlashingCells = row0,
+        )
+        assertTrue(rapidOverlap.shouldStartFlash)
+        assertEquals(col0, rapidOverlap.activeFlashingCells)
     }
 
     @Test

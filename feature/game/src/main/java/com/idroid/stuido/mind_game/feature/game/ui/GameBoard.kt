@@ -188,7 +188,7 @@ internal fun nextCompletionFlashState(
     val newlyCompletedCells = (currentCompletedUnits - previousCompletedUnits).flatten().toSet()
     return if (newlyCompletedCells.isNotEmpty()) {
         CompletionFlashUpdate(
-            activeFlashingCells = stillValidFlashing + newlyCompletedCells,
+            activeFlashingCells = newlyCompletedCells,
             shouldStartFlash = true,
         )
     } else {
