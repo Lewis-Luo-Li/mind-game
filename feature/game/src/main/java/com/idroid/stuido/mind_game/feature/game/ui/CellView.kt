@@ -38,6 +38,7 @@ import kotlin.math.sqrt
 data class CellVisual(
     val isSelected: Boolean = false,
     val isConflict: Boolean = false,
+    val isError: Boolean = false,
     val isSoftHighlight: Boolean = false,
     val completionFlashAlpha: Float = 0f,
 )
@@ -76,6 +77,7 @@ fun CellView(
         value = value,
         isGiven = isGiven,
         isConflict = visual.isConflict,
+        isError = visual.isError,
         colorScheme = colorScheme,
         conflictAlpha = blinkAlpha,
     )
@@ -126,9 +128,11 @@ internal fun cellDigitStyle(
     isConflict: Boolean,
     colorScheme: ColorScheme,
     conflictAlpha: Float = 1f,
+    isError: Boolean = false,
 ): CellDigitStyle {
     val color = when {
         isConflict -> colorScheme.onErrorContainer.copy(alpha = conflictAlpha)
+        isError && !isGiven && value != 0 -> colorScheme.error
         isGiven -> colorScheme.onSurface
         value != 0 -> colorScheme.primary
         else -> colorScheme.onSurfaceVariant

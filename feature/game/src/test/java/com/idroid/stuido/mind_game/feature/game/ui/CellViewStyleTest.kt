@@ -136,6 +136,110 @@ class CellViewStyleTest {
         assertEquals(FontWeight.SemiBold, style.fontWeight)
     }
 
+    // -------------- 填错数字 error 持久提示 --------------
+
+    @Test
+    fun `玩家填入错误数字时显示 error 色，改正或擦除后恢复`() {
+        val wrongDigit = if (solution[12] == 1) 2 else 1
+        val wrongState = GameReducer.inputNumber(startedState(), 12, wrongDigit)
+        assertTrue(wrongState.board.isWrongCell(12))
+
+        val wrongStyle = cellDigitStyle(
+            value = wrongState.board.values[12],
+            isGiven = wrongState.board.isGivenCell(12),
+            isConflict = false,
+            isError = wrongState.board.isWrongCell(12),
+            colorScheme = colorScheme,
+            conflictAlpha = 0.35f,
+        )
+        assertEquals(colorScheme.error, wrongStyle.color)
+        assertEquals(FontWeight.SemiBold, wrongStyle.fontWeight)
+
+        val correctedState = GameReducer.inputNumber(wrongState, 12, solution[12])
+        assertFalse(correctedState.board.isWrongCell(12))
+        val correctedStyle = cellDigitStyle(
+            value = correctedState.board.values[12],
+            isGiven = correctedState.board.isGivenCell(12),
+            isConflict = false,
+            isError = correctedState.board.isWrongCell(12),
+            colorScheme = colorScheme,
+        )
+        assertEquals(colorScheme.primary, correctedStyle.color)
+
+        val erasedState = GameReducer.erase(wrongState, 12)
+        assertFalse(erasedState.board.isWrongCell(12))
+        val erasedStyle = cellDigitStyle(
+            value = erasedState.board.values[12],
+            isGiven = erasedState.board.isGivenCell(12),
+            isConflict = false,
+            isError = erasedState.board.isWrongCell(12),
+            colorScheme = colorScheme,
+        )
+        assertEquals(colorScheme.onSurfaceVariant, erasedStyle.color)
+    }
+
+    @Test
+    fun `给定格不受 isError 影响，保持 onSurface 与 Bold`() {
+        val board = startedState().board
+        assertTrue(board.isGivenCell(0))
+        assertFalse(board.isWrongCell(0))
+
+        val style = cellDigitStyle(
+            value = board.values[0],
+            isGiven = true,
+            isConflict = false,
+            isError = true,
+            colorScheme = colorScheme,
+        )
+        assertEquals(colorScheme.onSurface, style.color)
+        assertEquals(FontWeight.Bold, style.fontWeight)
+    }
+
+    @Test
+    fun `选中态下错误格仍显示 error 数字色，且背景保持选中态不闪烁`() {
+        val wrongDigit = if (solution[12] == 1) 2 else 1
+        val wrongState = GameReducer.inputNumber(startedState(), 12, wrongDigit)
+        val visual = CellVisual(
+            isSelected = true,
+            isConflict = false,
+            isError = wrongState.board.isWrongCell(12),
+        )
+        val digitStyle = cellDigitStyle(
+            value = wrongState.board.values[12],
+            isGiven = wrongState.board.isGivenCell(12),
+            isConflict = visual.isConflict,
+            isError = visual.isError,
+            colorScheme = colorScheme,
+            conflictAlpha = 0.35f,
+        )
+        val bg = cellBackgroundColor(
+            visual = visual,
+            colorScheme = colorScheme,
+            conflictAlpha = 0.35f,
+        )
+        assertEquals(colorScheme.error, digitStyle.color)
+        assertEquals(colorScheme.primaryContainer, bg)
+    }
+
+    @Test
+    fun `冲突与错误同时存在时仍优先按 conflict 闪烁显示`() {
+        val style = cellDigitStyle(
+            value = 2,
+            isGiven = false,
+            isConflict = true,
+            isError = true,
+            colorScheme = colorScheme,
+            conflictAlpha = 0.5f,
+        )
+        assertEquals(colorScheme.onErrorContainer.copy(alpha = 0.5f), style.color)
+    }
+
+    @Test
+    fun `终盘缺失时 isWrongCell 安全返回 false`() {
+        val boardWithoutSolution = startedState().board.copy(solution = emptyList())
+        assertFalse(boardWithoutSolution.isWrongCell(12))
+    }
+
     // -------------- cellBackgroundColor 优先级 --------------
 
     @Test
