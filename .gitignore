@@ -13,3 +13,4 @@ local.properties
 .proxyai
 bin/
 secret.properties
+app/mindgamerelease.keystore
