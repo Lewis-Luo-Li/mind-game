@@ -32,13 +32,24 @@ jobs:
           bash script/decrypt_secret.sh
           test -s secret.properties
           chmod 600 secret.properties
-      - name: Assemble release APK
+          test -s app/mindgamerelease.keystore
+          chmod 600 app/mindgamerelease.keystore
+      - name: Bundle release AAB
         # -PrequireAdMobSecrets 让 Gradle 在缺任一 ADMOB_* 键时构建失败，
         # 与 app/build.gradle.kts 用的是同一个 Properties 解析，绝不打印值。
-        run: ./gradlew assembleRelease --stacktrace -PrequireAdMobSecrets=true
-      - name: Upload release APK
+        # -PversionCode 使用 github.run_number 保证递增（Play 拒绝重复 versionCode）。
+        run: ./gradlew bundleRelease --stacktrace -PrequireAdMobSecrets=true -PversionCode=${{ github.run_number }}
+      - name: Upload release AAB
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: app-release-aab
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+      - name: Upload to Play internal track
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.idroid.stuido.mind_game
+          releaseFiles: app/build/outputs/bundle/release/*.aab
+          track: internal
+          status: completed

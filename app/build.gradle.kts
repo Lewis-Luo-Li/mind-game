@@ -49,6 +49,15 @@ extensions.configure<ApplicationExtension> {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        create("release") {
+            val keystoreFile = rootProject.file("app/mindgamerelease.keystore")
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = adMobProps.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias = adMobProps.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword = adMobProps.getProperty("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         getByName("release") {
@@ -57,6 +66,26 @@ extensions.configure<ApplicationExtension> {
             val requireSecrets = providers.gradleProperty("requireAdMobSecrets")
                 .map { it.toBoolean() }
                 .getOrElse(false)
+            val releaseSigning = signingConfigs.findByName("release")
+            if (releaseSigning?.storeFile != null) {
+                signingConfig = releaseSigning
+            } else {
+                if (requireSecrets) {
+                    throw GradleException("release build requires signing")
+                }
+                gradle.taskGraph.whenReady {
+                    val releasePackagingTasks = setOf(
+                        "assembleRelease",
+                        "bundleRelease",
+                        "packageRelease",
+                        "packageReleaseBundle",
+                        "signReleaseBundle",
+                    )
+                    if (allTasks.any { it.project == project && it.name in releasePackagingTasks }) {
+                        throw GradleException("release build requires signing")
+                    }
+                }
+            }
             val adMobKeys = listOf(
                 "ADMOB_APP_ID",
                 "ADMOB_BANNER_UNIT_ID",
