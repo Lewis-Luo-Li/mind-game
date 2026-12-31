@@ -137,5 +137,8 @@ State additions to `GameProgress`: `bonusLives`, `bonusHints`, `livesRewardsUsed
 | | Cached JSON can be edited on rooted devices | Low stakes; AdMob server-side verification if rewards ever matter |
 
 **Rollout:**
-1. **Step 1 (P4):** schema + parser + validation, read from the **bundled** `assets/game_config.json` only. No network.
-2. **Step 2 (later, before ads / A/B):** add the Firebase Remote Config download, the pre-publish generator check, and Daily `effective_from`.
+1. **Step 1 (P4, done):** schema + parser + validation, read from the **bundled** `assets/game_config.json` only. No network.
+2. **Step 2 (done):** Firebase Remote Config download via `GameConfigRepository.fromRemoteConfig(context)` with `assets/game_config.json` fallback and `GameRemoteConfig()` default fallback on parse failure.
+   - **Parameters:** `game_config_v1_debug` in debug builds (`BuildConfig.DEBUG == true`), `game_config_v1` in release builds. Default value is `""` (triggers bundled asset fallback until a remote value is fetched and activated).
+   - **Fetch interval & startup semantics:** `minimumFetchIntervalInSeconds` is `0` in debug builds and `43200` (12h) in release builds. `MainActivity` reads the last activated config synchronously on startup (non-blocking) and triggers `Firebase.remoteConfig.fetchAndActivate()` asynchronously so fetched updates take effect on the next launch.
+   - **Remaining future enhancements:** pre-publish generator check and Daily `effective_from`.

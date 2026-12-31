@@ -68,4 +68,62 @@ class GameConfigRepositoryTest {
 
         assertEquals(GameRemoteConfig(), repository.config)
     }
+
+    @Test
+    fun `remote config uses remote json when non-blank`() {
+        val remoteJson = """{"schema_version": 1, "config_version": "remote-2026-12-31.1"}"""
+        val assetJson = File("src/main/assets/game_config.json").readText()
+        var assetLoaded = false
+        val repository = GameConfigRepository.fromRemoteJson(
+            loadRemoteJson = { remoteJson },
+            loadAssetJson = {
+                assetLoaded = true
+                assetJson
+            },
+            onError = {},
+        )
+
+        assertEquals("remote-2026-12-31.1", repository.config.configVersion)
+        assertEquals(false, assetLoaded)
+    }
+
+    @Test
+    fun `blank remote config falls back to assets json`() {
+        val assetJson = File("src/main/assets/game_config.json").readText()
+        val emptyRepo = GameConfigRepository.fromRemoteJson(
+            loadRemoteJson = { "" },
+            loadAssetJson = { assetJson },
+            onError = {},
+        )
+        val blankRepo = GameConfigRepository.fromRemoteJson(
+            loadRemoteJson = { "   \n\t  " },
+            loadAssetJson = { assetJson },
+            onError = {},
+        )
+
+        assertEquals("2026-10-15.1", emptyRepo.config.configVersion)
+        assertEquals("2026-10-15.1", blankRepo.config.configVersion)
+    }
+
+    @Test
+    fun `invalid remote json falls back to default config`() {
+        var errorCount = 0
+        val assetJson = File("src/main/assets/game_config.json").readText()
+        val repository = GameConfigRepository.fromRemoteJson(
+            loadRemoteJson = { "{invalid json" },
+            loadAssetJson = { assetJson },
+            onError = { errorCount++ },
+        )
+
+        assertEquals(GameRemoteConfig(), repository.config)
+        assertEquals(1, errorCount)
+    }
+
+    @Test
+    fun `debug and release remote config keys and fetch intervals`() {
+        assertEquals("game_config_v1_debug", GameConfigRepository.remoteConfigKey(isDebug = true))
+        assertEquals("game_config_v1", GameConfigRepository.remoteConfigKey(isDebug = false))
+        assertEquals(0L, GameConfigRepository.minimumFetchIntervalSeconds(isDebug = true))
+        assertEquals(43_200L, GameConfigRepository.minimumFetchIntervalSeconds(isDebug = false))
+    }
 }
