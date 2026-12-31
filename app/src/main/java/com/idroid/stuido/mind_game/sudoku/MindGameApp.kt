@@ -22,7 +22,6 @@ import com.idroid.stuido.mind_game.ads.AdMobInterstitialController
 import com.idroid.stuido.mind_game.ads.AdMobRewardedAdController
 import com.idroid.stuido.mind_game.ads.adMobBannerSlot
 import com.idroid.stuido.mind_game.analytics.FirebaseAnalyticsTracker
-import com.idroid.stuido.mind_game.config.GameConfigRepository
 import com.idroid.stuido.mind_game.core.logic.config.DifficultyConfig
 import com.idroid.stuido.mind_game.core.logic.config.GameRemoteConfig
 import com.idroid.stuido.mind_game.core.logic.mode.DailySchedule
@@ -77,13 +76,15 @@ private fun decodeDest(value: String): Dest = when {
  * @param themePrefs 由 [MindgameRoot] 注入；设置页读写它即可即时换肤。
  */
 @Composable
-fun MindGameApp(themePrefs: ThemePrefs) {
+fun MindGameApp(
+    themePrefs: ThemePrefs,
+    gameConfig: GameRemoteConfig,
+) {
     val context = LocalContext.current
-    val gameConfig = remember { GameConfigRepository.fromAssets(context).config }
     val difficultyConfig = remember(gameConfig) { gameConfig.toDifficultyConfig() }
-    val analytics = remember { FirebaseAnalyticsTracker(context, gameConfig) }
+    val analytics = remember(gameConfig) { FirebaseAnalyticsTracker(context, gameConfig) }
 
-    // 广告装配：ads.enabled 总开关由 bundled config 驱动。
+    // 广告装配：ads.enabled 总开关由 Remote Config / bundled config 驱动。
     // 关闭时横幅不渲染、插页走 NOOP，但激励入口仍在（Fake 直接发奖——设计约定
     // “rewards on + ads off”时奖励按钮可用，作为广告接入前的占位路径）。
     val adsEnabled = gameConfig.ads.enabled
@@ -204,7 +205,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
             onPersist = { state ->
                 savedGameStore.save(state.toSavedGame(req.id, req.puzzleDay?.toString(), req.analyticsId))
             },
-            onNextLevel = req.level?.let { level ->
+            onNextLevel = req.level?.takeIf { gameConfig.sudoku.ladder.enabled }?.let { level ->
                 { startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level + 1), PlaySource.LADDER) }
             },
             nextDailyAt = req.puzzleDay?.let { day ->
