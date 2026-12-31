@@ -27,6 +27,7 @@ import com.idroid.stuido.mind_game.core.ui.components.button.ButtonConfig
 import com.idroid.stuido.mind_game.core.ui.components.button.ButtonStyle
 import com.idroid.stuido.mind_game.core.ui.components.button.ButtonUiContent
 import com.idroid.stuido.mind_game.core.ui.components.button.ButtonVariant
+import com.idroid.stuido.mind_game.core.ui.components.button.IconButtonConfig
 import com.idroid.stuido.mind_game.core.ui.components.button.IconButtonStyle
 import com.idroid.stuido.mind_game.core.ui.components.button.IconButtonUiContent
 import com.idroid.stuido.mind_game.core.ui.components.modecard.ModeCard
@@ -45,6 +46,7 @@ import com.idroid.stuido.mind_game.core.ui.components.topbar.TopBarUiStyle
 import com.idroid.stuido.mind_game.core.ui.theme.AppThemeMode
 import com.idroid.stuido.mind_game.core.ui.theme.MindgameTheme
 import com.idroid.stuido.mind_game.core.ui.theme.Theme
+import com.idroid.stuido.mind_game.core.ui.util.VisibilityConfig
 import kotlinx.coroutines.delay
 import java.time.Clock
 import java.time.Duration
@@ -65,6 +67,7 @@ internal fun HomeRoute(
     onContinueLevel: () -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
+    showBackButton: Boolean = true,
     clock: Clock = Clock.systemUTC(),
 ) {
     val now by produceState(clock.instant(), clock) {
@@ -93,6 +96,7 @@ internal fun HomeRoute(
         },
         onOpenSettings = onOpenSettings,
         onBack = onBack,
+        showBackButton = showBackButton,
     )
 }
 
@@ -103,11 +107,16 @@ internal fun HomeScreen(
     onPlayLevel: () -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
+    showBackButton: Boolean = true,
 ) {
     val cardStyle = homeCardStyle()
     val buttonStyle = homeButtonStyle()
     Column(modifier = Modifier.fillMaxSize()) {
-        HomeTopBar(onBack = onBack, onOpenSettings = onOpenSettings)
+        HomeTopBar(
+            onBack = onBack,
+            onOpenSettings = onOpenSettings,
+            showBackButton = showBackButton,
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -121,9 +130,13 @@ internal fun HomeScreen(
     }
 }
 
-/** 与主菜单（MainScreen）一致的顶栏：返回 + 居中标题 + 设置。 */
+/** 与主菜单（MainScreen）一致的顶栏：返回（可选） + 居中标题 + 设置。 */
 @Composable
-private fun HomeTopBar(onBack: () -> Unit, onOpenSettings: () -> Unit) {
+private fun HomeTopBar(
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
+    showBackButton: Boolean = true,
+) {
     val colors = MaterialTheme.colorScheme
     val iconButtonStyle = IconButtonStyle(
         surfaceColor = colors.surface,
@@ -147,7 +160,11 @@ private fun HomeTopBar(onBack: () -> Unit, onOpenSettings: () -> Unit) {
                 onClick = onOpenSettings,
             ),
         ),
-        uiConfig = TopBarUiConfig(),
+        uiConfig = TopBarUiConfig(
+            backButtonConfig = IconButtonConfig(
+                visibility = if (showBackButton) VisibilityConfig.VISIBLE else VisibilityConfig.HIDDEN,
+            ),
+        ),
         uiStyle = TopBarUiStyle(
             topbarBgColor = colors.background,
             titleTextColor = colors.onBackground,

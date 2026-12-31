@@ -133,21 +133,19 @@ fun MindGameApp(themePrefs: ThemePrefs) {
         encodedPlayRequest = request.withAnalyticsId().encode()
     }
 
-    // 自动续局：从存档进来时把 Sudoku 详情页垫在下面，退出对局回到它而不是游戏列表。
+    // 启动直接进入 Sudoku 主页（保留 Dest.Games / MainScreen / gameCatalog 以便将来新增游戏时恢复列表页）。
+    // 有可恢复存档时同样垫在下面，退出对局回到 Sudoku 主页。
     var backStack by rememberSaveable(
         stateSaver = listSaver(
             save = { stack -> stack.map { it.encode() } },
             restore = { encoded -> encoded.map(::decodeDest) },
         ),
     ) {
-        mutableStateOf(
-            if (resumableGame != null) listOf(Dest.Games, Dest.GameDetail(GameId.SUDOKU))
-            else listOf<Dest>(Dest.Games),
-        )
+        mutableStateOf(listOf<Dest>(Dest.GameDetail(GameId.SUDOKU)))
     }
 
     fun navigate(to: Dest) { backStack = backStack + to }
-    fun pop() { backStack = backStack.dropLast(1) }
+    fun pop() { if (backStack.size > 1) backStack = backStack.dropLast(1) }
 
     // 对局屏：作为覆盖式“页面”，由 playRequest 驱动；退出即回到下方导航栈。
     // 它自带 Scaffold（顶栏/数字键盘），需要满铺到系统栏，故不套 inset 容器。
@@ -254,6 +252,7 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 gameConfig = gameConfig,
                 progressStore = progressStore,
                 savedGameStore = savedGameStore,
+                showBackButton = backStack.size > 1,
                 onBack = ::pop,
                 onOpenSettings = { navigate(Dest.Settings) },
                 onPlayDaily = {
@@ -291,6 +290,7 @@ private fun GameHost(
     onPlayDaily: () -> Unit,
     onPlayLevel: (level: Int) -> Unit,
     onContinueLevel: () -> Unit,
+    showBackButton: Boolean = true,
 ) {
     when (game) {
         GameId.SUDOKU -> HomeRoute(
@@ -302,6 +302,7 @@ private fun GameHost(
             onContinueLevel = onContinueLevel,
             onOpenSettings = onOpenSettings,
             onBack = onBack,
+            showBackButton = showBackButton,
         )
 
         GameId.CROSSWORD, GameId.ZOODUKU -> ComingSoonScreen(
