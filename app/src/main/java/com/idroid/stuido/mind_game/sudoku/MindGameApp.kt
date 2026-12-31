@@ -205,7 +205,7 @@ fun MindGameApp(
             onPersist = { state ->
                 savedGameStore.save(state.toSavedGame(req.id, req.puzzleDay?.toString(), req.analyticsId))
             },
-            onNextLevel = req.level?.let { level ->
+            onNextLevel = req.level?.takeIf { gameConfig.sudoku.ladder.enabled }?.let { level ->
                 { startPlay(ladderPlayRequest(nextSessionId(), gameConfig, level + 1), PlaySource.LADDER) }
             },
             nextDailyAt = req.puzzleDay?.let { day ->
