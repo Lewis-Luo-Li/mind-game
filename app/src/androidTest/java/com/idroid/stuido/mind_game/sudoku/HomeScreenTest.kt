@@ -42,7 +42,10 @@ class HomeScreenTest {
     private var backTaps = 0
     private var settingsTaps = 0
 
-    private fun setHome(state: HomeUiState = HomeUiState(daily, ladder)) {
+    private fun setHome(
+        state: HomeUiState = HomeUiState(daily, ladder),
+        showBackButton: Boolean = true,
+    ) {
         composeTestRule.setContent {
             MindgameTheme {
                 HomeScreen(
@@ -51,6 +54,7 @@ class HomeScreenTest {
                     onPlayLevel = { levelTaps++ },
                     onOpenSettings = { settingsTaps++ },
                     onBack = { backTaps++ },
+                    showBackButton = showBackButton,
                 )
             }
         }
@@ -79,6 +83,16 @@ class HomeScreenTest {
         composeTestRule.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
         composeTestRule.onNodeWithContentDescription("Settings").assertIsDisplayed().performClick()
         assertEquals(1, backTaps)
+        assertEquals(1, settingsTaps)
+    }
+
+    @Test
+    fun topBarHidesBackButtonWhenShowBackButtonIsFalse() {
+        setHome(showBackButton = false)
+        composeTestRule.onNodeWithText("Sudoku").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Settings").assertIsDisplayed().performClick()
+        assertEquals(0, backTaps)
         assertEquals(1, settingsTaps)
     }
 
