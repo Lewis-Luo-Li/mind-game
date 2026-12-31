@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import com.idroid.stuido.mind_game.ads.AdMobInterstitialController
 import com.idroid.stuido.mind_game.ads.AdMobRewardedAdController
@@ -158,7 +159,9 @@ fun MindGameApp(themePrefs: ThemePrefs) {
         }
         GameScreenRoute(
             onExit = { encodedPlayRequest = "" },
-            onOpenSettings = { navigate(Dest.Settings) },
+            onOpenSettings = {
+                if (backStack.lastOrNull() != Dest.Settings) navigate(Dest.Settings)
+            },
             mode = req.mode,
             spec = req.spec,
             difficulty = req.difficulty,
@@ -219,6 +222,13 @@ fun MindGameApp(themePrefs: ThemePrefs) {
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent()
+                            }
+                        }
+                    }
                     .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
                 SettingsScreen(themePrefs = themePrefs, onBack = ::pop)
