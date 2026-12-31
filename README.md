@@ -261,6 +261,10 @@ sdk.dir=/path/to/Android/Sdk
 ./gradlew installDebug           # install on a connected device/emulator
 ```
 
+**Debug signing:** `app/debug.keystore` is the team-shared debug key (alias `androiddebugkey`, store and key password `android`). It is committed on purpose: it only signs debug builds and can't be used to publish on Play. Local and CI debug APKs carry the same signature, so they can be installed over each other without uninstalling. An APK signed with a different debug key must be uninstalled once first.
+
+**Debug version code:** the CI debug APK uses the `debug_build.yml` run number as its `versionCode` (`-PversionCode=<n>`), so it can be traced back to its workflow run. Local builds default to `Config.VERSION_CODE`; to install one over a CI build with a higher `versionCode`, use `adb install -r -d <apk>` or build with a higher `-PversionCode`.
+
 **CI:** two workflows. `debug_build.yml` runs on pull requests and pushes to `develop` and `main`: the Unit tests job runs `./gradlew test`, the Debug build job runs `assembleDebug` and uploads the `app-debug-apk` artifact, and the Android instrumented tests job runs `connectedDebugAndroidTest` on an API 36 `google_apis` x86_64 emulator. `release_build.yml` runs on pushes to `release/*` branches (and manual dispatch): it decrypts `secrets/secret.properties.gpg` with the `GPG_PASSPHRASE` repository secret, runs `assembleRelease` with the real AdMob IDs, and uploads the `app-release-apk` artifact (unsigned — release signing is a deferred TODO).
 
 Unit tests cover the solver, generator, validator, difficulty table and a puzzle reliability suite (`:core:logic`), and the reducer, UI state, board geometry, hint provider, input validator and game factory (`:feature:game`).
